@@ -105,10 +105,16 @@ export default async function CartPage() {
             </div>
             <div className="flex justify-between">
               <dt className="text-slate-600">Delivery</dt>
-              <dd className="font-semibold">{cart.delivery > 0 ? formatPrice(cart.delivery) : "—"}</dd>
+              <dd className="font-semibold">{cart.delivery > 0 ? formatPrice(cart.delivery) : cart.hasKwik ? "" : "—"}</dd>
             </div>
+            {cart.hasKwik && (
+              <div className="flex justify-between">
+                <dt className="text-slate-600">Kwik delivery</dt>
+                <dd className="font-semibold text-slate-500">At checkout</dd>
+              </div>
+            )}
             <div className="flex justify-between border-t border-slate-100 pt-2 text-base">
-              <dt className="font-bold">Total</dt>
+              <dt className="font-bold">{cart.hasKwik ? "Total before Kwik" : "Total"}</dt>
               <dd className="font-extrabold">{formatPrice(cart.total)}</dd>
             </div>
           </dl>

@@ -2,7 +2,14 @@
 
 import { useFormStatus } from "react-dom";
 
-type Props = { children: React.ReactNode; pendingText?: string; className?: string; variant?: "primary" | "secondary" };
+type Props = {
+  children: React.ReactNode;
+  pendingText?: string;
+  className?: string;
+  variant?: "primary" | "secondary";
+  /** Not ready to submit yet, e.g. waiting for a delivery price */
+  disabled?: boolean;
+};
 
 const styles = {
   primary:
@@ -11,10 +18,15 @@ const styles = {
     "rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 hover:border-purple-400 hover:text-purple-700 disabled:cursor-wait disabled:opacity-60",
 };
 
-export default function SubmitButton({ children, pendingText, className = "", variant = "primary" }: Props) {
+export default function SubmitButton({ children, pendingText, className = "", variant = "primary", disabled = false }: Props) {
   const { pending } = useFormStatus();
   return (
-    <button type="submit" disabled={pending} aria-busy={pending} className={`${styles[variant]} ${className}`}>
+    <button
+      type="submit"
+      disabled={pending || disabled}
+      aria-busy={pending}
+      className={`${styles[variant]} ${className}`}
+    >
       {pending && pendingText ? pendingText : children}
     </button>
   );

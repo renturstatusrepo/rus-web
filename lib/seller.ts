@@ -43,6 +43,10 @@ export type SellerProduct = {
   price: number;
   quantity: number;
   deliveryFee: number;
+  /** "kwik": a Kwik rider collects it and the buyer pays Kwik's price; "seller": the seller delivers for deliveryFee */
+  deliveryMode: "seller" | "kwik";
+  /** Kwik vehicle: 0 bike, 1 small, 2 medium, 3 large */
+  packageSize: number;
   /** Percentage offered to affiliates; 0 when not offered */
   affiliateRate: number;
   category: string;
@@ -73,6 +77,8 @@ function toSellerProduct(p: Raw): SellerProduct {
     price: Number(p.price || 0),
     quantity: Number(p.quantity || 0),
     deliveryFee: Number(p.delivery_fee || 0),
+    deliveryMode: p.delivery_mode === "kwik" ? "kwik" : "seller",
+    packageSize: Math.min(3, Math.max(0, Number(p.package_size) || 0)),
     affiliateRate: Number(p.affiliate_rate || 0),
     category: p.category ?? "",
     location: p.location ?? "",
@@ -121,6 +127,8 @@ export type SellerOrder = {
   cancellation: Order["cancellation"];
   /** Set when an affiliate's link brought the sale: the rate they earn on it */
   affiliateRate: number | null;
+  /** Set when Kwik delivers this item; several items from one checkout share a shipment */
+  shipmentId: string | null;
 };
 
 export async function getSellerOrders(status?: OrderStatus): Promise<SellerOrder[]> {
@@ -136,7 +144,8 @@ export async function getSellerOrders(status?: OrderStatus): Promise<SellerOrder
       id: String(o.id),
       orderId: o.order_id ?? String(o.id),
       status: o.status,
-      // What the buyer paid for this item, which is also what a cancellation refunds
+      // What the buyer paid for this item, which is also what a cancellation refunds. A Kwik fee is
+      // refunded too, but it never reaches the seller; it pays the rider.
       amount: Math.max(0, Number(o.price || 0) + Number(shipping.delivery_fee || 0) - Number(shipping.discount || 0)),
       quantity: Number(shipping.quantity || 1),
       size: o.selected_size || null,
@@ -144,10 +153,12 @@ export async function getSellerOrders(status?: OrderStatus): Promise<SellerOrder
       createdAt: o.created_at,
       buyerName: o.users?.name || o.users?.username || "Buyer",
       deliveryState: shipping.state ?? "",
-      deliveryAddress: shipping.address ?? "",
+      // Kwik orders keep the exact address the rider goes to
+      deliveryAddress: shipping.dropoff?.address ?? shipping.address ?? "",
       product: o.product ? { id: o.product.id, title: o.product.title ?? "Product", image: assetUrl(o.product.images?.[0]) } : null,
       cancellation: readCancellation(shipping),
       affiliateRate: o.affiliate_id && Number(o.affiliate_rate) > 0 ? Number(o.affiliate_rate) : null,
+      shipmentId: o.shipment_id ? String(o.shipment_id) : null,
     };
   });
 }

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { callApi, getToken } from "@/lib/account";
 import { priceCart, readCart, writeCart } from "@/lib/cart";
 import { placeCartOrder, siteUrl, takePendingPayment } from "@/lib/checkout";
+import { clearDeliveryChoice, readDeliveryChoice } from "@/lib/delivery";
 
 // The payment gateway sends the buyer back here after a card top-up.
 export async function GET() {
@@ -22,9 +23,13 @@ export async function GET() {
   const cart = await priceCart(await readCart());
   if (cart.lines.length === 0 || cart.hasProblems) return go("/marketplace/checkout?payment=funded");
 
-  const result = await placeCartOrder(token, cart, pending.shipping);
+  // The quotes chosen before the buyer left for the gateway; the API re-prices any that have expired
+  const choice = cart.hasKwik ? await readDeliveryChoice() : null;
+  const quoteIds = choice && choice.placeId === pending.shipping.place_id ? choice.quotes.map((q) => q.id) : [];
+  const result = await placeCartOrder(token, cart, pending.shipping, quoteIds);
   if (!result.ok) return go("/marketplace/checkout?payment=funded");
 
   await writeCart([]);
+  await clearDeliveryChoice();
   return go(`/marketplace/orders?placed=${encodeURIComponent(result.orderId)}`);
 }

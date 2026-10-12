@@ -30,6 +30,8 @@ export type Product = ProductSummary & {
   description: string;
   images: string[];
   deliveryFee: number;
+  /** "kwik": priced live at checkout and collected by a Kwik rider; "seller": the seller's flat deliveryFee */
+  deliveryMode: "seller" | "kwik";
   quantity: number | null;
   sizes: Variant[];
   colors: Variant[];
@@ -205,6 +207,7 @@ export async function getProduct(id: string): Promise<Product | null> {
     description: p.description ?? "",
     images,
     deliveryFee: Number(p.delivery_fee || 0),
+    deliveryMode: p.delivery_mode === "kwik" ? "kwik" : "seller",
     quantity: typeof p.quantity === "number" ? p.quantity : null,
     sizes: toVariants(p.sizes),
     colors: toVariants(p.colors),

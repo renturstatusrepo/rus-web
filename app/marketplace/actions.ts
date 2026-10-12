@@ -5,7 +5,9 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { callApi, errorMessage, getAccount, getGateways, getToken, startSession, TOKEN_COOKIE } from "@/lib/account";
 import { lineKey, MAX_LINES, MAX_QUANTITY, priceCart, readCart, writeCart } from "@/lib/cart";
-import { newPaymentReference, placeCartOrder, savePendingPayment, siteUrl } from "@/lib/checkout";
+import { newPaymentReference, placeCartOrder, savePendingPayment, siteUrl, type Shipping } from "@/lib/checkout";
+import { clearDeliveryChoice, quoteDelivery, readDeliveryChoice, type Dropoff } from "@/lib/delivery";
+import { placesEnabled } from "@/lib/places";
 import { NIGERIAN_STATES, safeNext } from "@/lib/format";
 import { getProduct } from "@/lib/marketplace";
 
@@ -91,6 +93,90 @@ export async function logout() {
 
 // ── Checkout ──────────────────────────────────────────────────────────────────
 
+/** A Nigerian phone number as +234…, or null; Kwik's riders call the buyer on it. */
+function nigerianPhone(raw: string): string | null {
+  const digits = raw.replace(/\D/g, "");
+  if (digits.startsWith("234") && digits.length === 13) return `+${digits}`;
+  if (digits.startsWith("0") && digits.length === 11) return `+234${digits.slice(1)}`;
+  if (digits.length === 10) return `+234${digits}`;
+  return null;
+}
+
+export type DropoffInput = {
+  name: string;
+  phone: string;
+  placeId: string;
+  address: string;
+  state: string;
+  latitude: number;
+  longitude: number;
+  landmark?: string;
+};
+
+function readDropoff(input: DropoffInput): { error: string } | { dropoff: Dropoff } {
+  const name = String(input.name ?? "").trim().slice(0, 255);
+  const phone = nigerianPhone(String(input.phone ?? ""));
+  const latitude = Number(input.latitude);
+  const longitude = Number(input.longitude);
+  const landmark = String(input.landmark ?? "").trim().slice(0, 200);
+  const address = String(input.address ?? "").trim();
+  if (name.length < 2) return { error: "Enter the name of the person receiving the order." };
+  if (!phone) return { error: "Enter a Nigerian phone number the rider can call." };
+  if (!input.placeId || !Number.isFinite(latitude) || !Number.isFinite(longitude) || address.length < 5) {
+    return { error: "Choose your delivery address from the suggestions." };
+  }
+  if (!NIGERIAN_STATES.includes(input.state)) return { error: "We only deliver within Nigeria. Choose an address in Nigeria." };
+  return {
+    dropoff: {
+      name,
+      phone,
+      // Flat numbers and landmarks don't come from the map, so they ride along with the address
+      address: landmark ? `${address} (${landmark})` : address,
+      state: input.state,
+      latitude,
+      longitude,
+      placeId: String(input.placeId),
+    },
+  };
+}
+
+const dropoffFromForm = (formData: FormData): DropoffInput => ({
+  name: text(formData.get("name")),
+  phone: text(formData.get("phone")),
+  placeId: text(formData.get("placeId")),
+  address: text(formData.get("placeAddress")),
+  state: text(formData.get("placeState")),
+  latitude: Number(text(formData.get("latitude"))),
+  longitude: Number(text(formData.get("longitude"))),
+  landmark: text(formData.get("landmark")),
+});
+
+export type DeliveryQuoteResult =
+  | { ok: true; fee: number; total: number; notes: string[] }
+  | { ok: false; error: string };
+
+/**
+ * Prices Kwik delivery for the cart to the chosen address. The quotes are remembered in a cookie for
+ * placeOrder; the API charges the fees it stored with them, whatever the browser shows.
+ */
+export async function quoteCheckoutDelivery(input: DropoffInput): Promise<DeliveryQuoteResult> {
+  const token = await getToken();
+  if (!token) return { ok: false, error: "Please sign in again." };
+  const read = readDropoff(input);
+  if ("error" in read) return { ok: false, error: read.error };
+
+  const cart = await priceCart(await readCart());
+  if (!cart.hasKwik) return { ok: true, fee: 0, total: cart.total, notes: [] };
+  const quoted = await quoteDelivery(token, cart, read.dropoff);
+  if (!quoted.ok) return quoted;
+
+  const titleOf = (id: string) => cart.lines.find((l) => l.productId === id)?.product?.title ?? "An item";
+  const notes = quoted.choice.quotes
+    .filter((q) => q.provider === "seller")
+    .map((q) => `${q.productIds.map(titleOf).join(", ")}: ${q.reason ?? "the seller delivers this"}.`);
+  return { ok: true, fee: quoted.choice.fee, total: cart.total + quoted.choice.fee, notes };
+}
+
 export type CheckoutState = { error?: string } | null;
 
 export async function placeOrder(_prev: CheckoutState, formData: FormData): Promise<CheckoutState> {
@@ -98,18 +184,51 @@ export async function placeOrder(_prev: CheckoutState, formData: FormData): Prom
   const account = token ? await getAccount() : null;
   if (!token || !account) redirect("/marketplace/login?next=/marketplace/checkout");
 
-  const shipping = { state: text(formData.get("state")), address: text(formData.get("address")) };
-  if (!NIGERIAN_STATES.includes(shipping.state)) return { error: "Choose the state we should deliver to." };
-  if (shipping.address.length < 10) return { error: "Enter your full delivery address." };
+  let shipping: Shipping;
+  if (placesEnabled()) {
+    const read = readDropoff(dropoffFromForm(formData));
+    if ("error" in read) return { error: read.error };
+    const d = read.dropoff;
+    shipping = {
+      state: d.state,
+      address: d.address,
+      name: d.name,
+      phone: d.phone,
+      latitude: d.latitude,
+      longitude: d.longitude,
+      place_id: d.placeId,
+    };
+  } else {
+    shipping = { state: text(formData.get("state")), address: text(formData.get("address")) };
+    if (!NIGERIAN_STATES.includes(shipping.state)) return { error: "Choose the state we should deliver to." };
+    if (shipping.address.length < 10) return { error: "Enter your full delivery address." };
+  }
 
   const cart = await priceCart(await readCart());
   if (cart.lines.length === 0) redirect("/marketplace/cart");
   if (cart.hasProblems) return { error: "Some items in your cart need attention. Please review your cart." };
 
-  if (account.walletBalance >= cart.total) {
-    const result = await placeCartOrder(token, cart, shipping);
+  // Kwik items need a quote for this exact address
+  let quoteIds: string[] = [];
+  let kwikFee = 0;
+  if (cart.hasKwik) {
+    if (!placesEnabled()) return { error: "Delivery for some items in your cart isn’t available on the website right now." };
+    const choice = await readDeliveryChoice();
+    const covered = new Set(choice?.quotes.flatMap((q) => q.productIds) ?? []);
+    const allCovered = cart.lines.filter((l) => l.kwik).every((l) => covered.has(l.productId));
+    if (!choice || choice.placeId !== shipping.place_id || !allCovered) {
+      return { error: "Get the delivery price for this address before paying." };
+    }
+    quoteIds = choice.quotes.map((q) => q.id);
+    kwikFee = choice.fee;
+  }
+  const total = cart.total + kwikFee;
+
+  if (account.walletBalance >= total) {
+    const result = await placeCartOrder(token, cart, shipping, quoteIds);
     if (!result.ok) return { error: result.error };
     await writeCart([]);
+    await clearDeliveryChoice();
     redirect(`/marketplace/orders?placed=${encodeURIComponent(result.orderId)}`);
   }
 
@@ -124,7 +243,7 @@ export async function placeOrder(_prev: CheckoutState, formData: FormData): Prom
     token,
     body: {
       gateway: gateway.id,
-      amount: Math.ceil(cart.total - account.walletBalance),
+      amount: Math.ceil(total - account.walletBalance),
       email: account.email,
       userId: account.id,
       reference,

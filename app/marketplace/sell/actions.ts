@@ -109,6 +109,8 @@ export async function saveProduct(_prev: ProductFormState, formData: FormData): 
   const price = amount(formData.get("price"));
   const quantity = amount(formData.get("quantity"));
   const deliveryFee = amount(formData.get("deliveryFee") || "0");
+  const deliveryMode = text(formData.get("deliveryMode")) === "kwik" ? "kwik" : "seller";
+  const packageSize = Number(text(formData.get("packageSize")) || "0");
   const affiliateRate = amount(formData.get("affiliateRate") || "0");
   const category = text(formData.get("category"));
   const location = text(formData.get("location"));
@@ -119,6 +121,7 @@ export async function saveProduct(_prev: ProductFormState, formData: FormData): 
   if (!Number.isFinite(price) || price <= 0) return { error: "Enter a price above ₦0." };
   if (!Number.isInteger(quantity)) return { error: "Enter how many you have in stock (a whole number)." };
   if (!Number.isFinite(deliveryFee)) return { error: "Enter a delivery fee of ₦0 or more." };
+  if (![0, 1, 2, 3].includes(packageSize)) return { error: "Choose the package size for Kwik." };
   if (!Number.isFinite(affiliateRate) || affiliateRate > 100) return { error: "Enter an affiliate commission between 0% and 100%." };
   if (!category) return { error: "Choose a category." };
   if (!["available", "draft", "sold out"].includes(status)) return { error: "Choose whether the product is for sale." };
@@ -149,6 +152,8 @@ export async function saveProduct(_prev: ProductFormState, formData: FormData): 
     price,
     quantity,
     deliveryFee,
+    deliveryMode,
+    packageSize,
     // The API checks it against the programme's allowed range and explains if it's outside it
     affiliateRate: Math.round(affiliateRate * 100) / 100,
     category,
@@ -204,4 +209,55 @@ export async function updateOrderStatus(_prev: OrderStatusState, formData: FormD
   if (!res.ok) return { error: errorMessage(res, "We couldn’t update this order. Please try again.") };
   revalidatePath("/marketplace/sell/orders");
   return null;
+}
+
+// ── Delivery ──────────────────────────────────────────────────────────────────
+
+export type PickupState = { error?: string; ok?: boolean } | null;
+
+/** Saves where Kwik riders collect the seller's items. It must come from the address search, for its coordinates. */
+export async function savePickupAddress(_prev: PickupState, formData: FormData): Promise<PickupState> {
+  const { token } = await requireSession();
+  const contactName = text(formData.get("contactName"));
+  const phone = text(formData.get("phone"));
+  const landmark = text(formData.get("landmark")).slice(0, 200);
+  const address = text(formData.get("placeAddress"));
+  const latitude = Number(text(formData.get("latitude")));
+  const longitude = Number(text(formData.get("longitude")));
+  const placeId = text(formData.get("placeId"));
+
+  if (contactName.length < 2) return { error: "Enter the name riders should ask for." };
+  if (phone.replace(/\D/g, "").length < 10) return { error: "Enter a phone number riders can call." };
+  if (!placeId || !Number.isFinite(latitude) || !Number.isFinite(longitude) || address.length < 5) {
+    return { error: "Choose the pickup address from the suggestions." };
+  }
+
+  const res = await callApi("/delivery/pickup-address", {
+    method: "POST",
+    token,
+    body: {
+      contact_name: contactName,
+      phone,
+      address: landmark ? `${address} (${landmark})` : address,
+      state: text(formData.get("placeState")) || undefined,
+      latitude,
+      longitude,
+      place_id: placeId,
+    },
+  });
+  if (!res.ok) return { error: errorMessage(res, "We couldn’t save the pickup address. Please try again.") };
+  revalidatePath("/marketplace/sell/delivery");
+  return { ok: true };
+}
+
+export type BookState = { error?: string; ok?: boolean } | null;
+
+/** Ready for pickup: asks Kwik for a rider to collect the shipment. */
+export async function bookPickup(_prev: BookState, formData: FormData): Promise<BookState> {
+  const { token } = await requireSession();
+  const id = text(formData.get("shipmentId"));
+  const res = await callApi(`/shipments/${encodeURIComponent(id)}/book`, { method: "POST", token });
+  if (!res.ok) return { error: errorMessage(res, "We couldn’t book a rider. Please try again.") };
+  revalidatePath("/marketplace/sell/orders");
+  return { ok: true };
 }
