@@ -7,7 +7,7 @@ import { callApi, errorMessage, getAccount, getGateways, getToken, startSession,
 import { lineKey, MAX_LINES, MAX_QUANTITY, priceCart, readCart, writeCart } from "@/lib/cart";
 import { newPaymentReference, placeCartOrder, savePendingPayment, siteUrl, type Shipping } from "@/lib/checkout";
 import { clearDeliveryChoice, quoteDelivery, readDeliveryChoice, type Dropoff } from "@/lib/delivery";
-import { placesEnabled } from "@/lib/places";
+import { inNigeria, locationKey, placesEnabled } from "@/lib/places";
 import { NIGERIAN_STATES, safeNext } from "@/lib/format";
 import { getProduct } from "@/lib/marketplace";
 
@@ -122,10 +122,12 @@ function readDropoff(input: DropoffInput): { error: string } | { dropoff: Dropof
   const address = String(input.address ?? "").trim();
   if (name.length < 2) return { error: "Enter the name of the person receiving the order." };
   if (!phone) return { error: "Enter a Nigerian phone number the rider can call." };
-  if (!input.placeId || !Number.isFinite(latitude) || !Number.isFinite(longitude) || address.length < 5) {
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || address.length < 5) {
     return { error: "Choose your delivery address from the suggestions." };
   }
-  if (!NIGERIAN_STATES.includes(input.state)) return { error: "We only deliver within Nigeria. Choose an address in Nigeria." };
+  if (!inNigeria(latitude, longitude) || !NIGERIAN_STATES.includes(input.state)) {
+    return { error: "We only deliver within Nigeria. Choose an address in Nigeria." };
+  }
   return {
     dropoff: {
       name,
@@ -135,7 +137,8 @@ function readDropoff(input: DropoffInput): { error: string } | { dropoff: Dropof
       state: input.state,
       latitude,
       longitude,
-      placeId: String(input.placeId),
+      // Worked out here rather than trusted from the form, so a quote always matches its coordinates
+      placeId: locationKey(latitude, longitude),
     },
   };
 }

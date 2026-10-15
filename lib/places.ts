@@ -1,17 +1,38 @@
-// Address search for delivery, through Google Places (New). The key stays on the server: the browser
-// talks to /marketplace/places/*, which only signed-in shoppers can use.
+// Address search for delivery, through Photon (OpenStreetMap data, no key or billing). The browser talks to
+// /marketplace/places/*, which only signed-in shoppers can use, so we can identify ourselves to Photon and
+// cache answers. PHOTON_URL points at a self-hosted Photon if the public one's fair-use limits are reached;
+// ADDRESS_SEARCH=off falls back to the free-text address.
 import "server-only";
 import { NIGERIAN_STATES } from "@/lib/format";
 
-const KEY = process.env.GOOGLE_MAPS_API_KEY ?? "";
-const BASE = "https://places.googleapis.com/v1";
+const BASE = (process.env.PHOTON_URL || "https://photon.komoot.io").replace(/\/$/, "");
+const USER_AGENT = "Renturstatus marketplace (https://renturstatus.com)";
 
-export const placesEnabled = () => KEY.length > 0;
+export const placesEnabled = () => process.env.ADDRESS_SEARCH !== "off";
 
-export type PlaceSuggestion = { id: string; main: string; secondary: string };
 export type Place = { placeId: string; address: string; state: string; latitude: number; longitude: number };
+export type PlaceSuggestion = Place & { main: string; secondary: string };
 
-// Google's names for states that differ from the ones the checkout uses
+// Nigeria's bounding box, as minLon,minLat,maxLon,maxLat
+const NIGERIA = { minLat: 4.0, maxLat: 14.0, minLon: 2.6, maxLon: 14.8 };
+// Searches lean towards Lagos, where Kwik delivers most
+const BIAS = { lat: 6.52, lon: 3.38 };
+
+export const inNigeria = (latitude: number, longitude: number) =>
+  Number.isFinite(latitude) &&
+  Number.isFinite(longitude) &&
+  latitude >= NIGERIA.minLat &&
+  latitude <= NIGERIA.maxLat &&
+  longitude >= NIGERIA.minLon &&
+  longitude <= NIGERIA.maxLon;
+
+/**
+ * The id a delivery quote is tied to. It comes from the coordinates themselves (about 1 m precision), so
+ * moving the map pin, or sending coordinates that don't match the quote, always asks for a new price.
+ */
+export const locationKey = (latitude: number, longitude: number) => `geo:${latitude.toFixed(5)},${longitude.toFixed(5)}`;
+
+// OpenStreetMap's names for states that differ from the ones the checkout uses
 const STATE_ALIASES: Record<string, string> = {
   "federal capital territory": "FCT Abuja",
   abuja: "FCT Abuja",
@@ -27,65 +48,71 @@ export function toNigerianState(name: string): string {
   return NIGERIAN_STATES.find((s) => s.toLowerCase() === clean.toLowerCase()) ?? "";
 }
 
-/** Address suggestions in Nigeria. sessionToken groups a search and its details call into one billed session. */
-export async function searchPlaces(input: string, sessionToken: string): Promise<PlaceSuggestion[]> {
-  if (!KEY || input.trim().length < 3) return [];
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function toSuggestion(f: any): PlaceSuggestion | null {
+  const p = f?.properties ?? {};
+  const [longitude, latitude] = (f?.geometry?.coordinates ?? []).map(Number);
+  if (p.countrycode !== "NG" || !inNigeria(latitude, longitude)) return null;
+  const street = [p.housenumber, p.street].filter(Boolean).join(" ");
+  const main = String(p.name || street || p.district || p.city || "").trim();
+  if (!main) return null;
+  const secondary = [p.name && street, p.district || p.locality, p.city, p.state]
+    .filter((part, i, all) => part && part !== main && all.indexOf(part) === i)
+    .join(", ");
+  return {
+    placeId: locationKey(latitude, longitude),
+    main,
+    secondary,
+    address: [main, secondary].filter(Boolean).join(", "),
+    state: toNigerianState(String(p.state ?? "")),
+    latitude,
+    longitude,
+  };
+}
+
+async function photon(path: string, params: Record<string, string>): Promise<PlaceSuggestion[]> {
   try {
-    const res = await fetch(`${BASE}/places:autocomplete`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "X-Goog-Api-Key": KEY },
-      body: JSON.stringify({ input: input.trim().slice(0, 200), includedRegionCodes: ["ng"], sessionToken }),
-      cache: "no-store",
+    const res = await fetch(`${BASE}${path}?${new URLSearchParams({ lang: "en", ...params })}`, {
+      headers: { "User-Agent": USER_AGENT },
+      // The same search from many shoppers only reaches Photon once a day
+      next: { revalidate: 86400 },
     });
     if (!res.ok) {
-      console.error("Places search failed:", res.status, await res.text().catch(() => ""));
+      console.error("Address search failed:", res.status, await res.text().catch(() => ""));
       return [];
     }
     const json = await res.json();
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return (json?.suggestions ?? []).flatMap((s: any) => {
-      const p = s?.placePrediction;
-      if (!p?.placeId) return [];
-      return [{
-        id: String(p.placeId),
-        main: String(p.structuredFormat?.mainText?.text ?? p.text?.text ?? ""),
-        secondary: String(p.structuredFormat?.secondaryText?.text ?? ""),
-      }];
-    }).slice(0, 6);
+    const seen = new Set<string>();
+    return (Array.isArray(json?.features) ? json.features : []).flatMap((f: unknown) => {
+      const s = toSuggestion(f);
+      if (!s || seen.has(s.address)) return [];
+      seen.add(s.address);
+      return [s];
+    });
   } catch (error) {
-    console.error("Places search failed:", error);
+    console.error("Address search failed:", error);
     return [];
   }
 }
 
-/** The chosen suggestion's full address, state and coordinates. */
-export async function placeDetails(placeId: string, sessionToken: string): Promise<Place | null> {
-  if (!KEY || !/^[\w-]{10,300}$/.test(placeId)) return null;
-  try {
-    const params = new URLSearchParams({ sessionToken });
-    const res = await fetch(`${BASE}/places/${encodeURIComponent(placeId)}?${params}`, {
-      headers: { "X-Goog-Api-Key": KEY, "X-Goog-FieldMask": "id,formattedAddress,location,addressComponents" },
-      cache: "no-store",
-    });
-    if (!res.ok) {
-      console.error("Place details failed:", res.status, await res.text().catch(() => ""));
-      return null;
-    }
-    const p = await res.json();
-    const latitude = Number(p?.location?.latitude);
-    const longitude = Number(p?.location?.longitude);
-    if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const area = (p.addressComponents ?? []).find((c: any) => c?.types?.includes("administrative_area_level_1"));
-    return {
-      placeId: String(p.id ?? placeId),
-      address: String(p.formattedAddress ?? ""),
-      state: toNigerianState(String(area?.longText ?? "")),
-      latitude,
-      longitude,
-    };
-  } catch (error) {
-    console.error("Place details failed:", error);
-    return null;
-  }
+/** Address suggestions in Nigeria, each with its coordinates and state. */
+export async function searchPlaces(input: string): Promise<PlaceSuggestion[]> {
+  const q = input.trim().replace(/\s+/g, " ").slice(0, 200);
+  if (q.length < 3) return [];
+  const results = await photon("/api", {
+    q,
+    limit: "8",
+    bbox: `${NIGERIA.minLon},${NIGERIA.minLat},${NIGERIA.maxLon},${NIGERIA.maxLat}`,
+    lat: String(BIAS.lat),
+    lon: String(BIAS.lon),
+  });
+  return results.slice(0, 6);
+}
+
+/** The nearest named place to a point, used for "use my location" and to keep the state right when the pin moves. */
+export async function placeNear(latitude: number, longitude: number): Promise<PlaceSuggestion | null> {
+  if (!inNigeria(latitude, longitude)) return null;
+  const [nearest] = await photon("/reverse", { lat: latitude.toFixed(5), lon: longitude.toFixed(5), limit: "1" });
+  // The pin, not the nearest place, is where the rider goes
+  return nearest ? { ...nearest, latitude, longitude, placeId: locationKey(latitude, longitude) } : null;
 }

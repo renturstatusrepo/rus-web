@@ -1,11 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getToken } from "@/lib/account";
-import { placeDetails } from "@/lib/places";
+import { placeNear } from "@/lib/places";
 
 export async function GET(req: NextRequest) {
   if (!(await getToken())) return NextResponse.json({ place: null }, { status: 401 });
-  const id = req.nextUrl.searchParams.get("id") ?? "";
-  const session = req.nextUrl.searchParams.get("session") ?? "";
-  const place = await placeDetails(id, session.slice(0, 64));
+  const latitude = Number(req.nextUrl.searchParams.get("lat"));
+  const longitude = Number(req.nextUrl.searchParams.get("lon"));
+  const place = await placeNear(latitude, longitude);
   return NextResponse.json({ place }, { status: place ? 200 : 404 });
 }

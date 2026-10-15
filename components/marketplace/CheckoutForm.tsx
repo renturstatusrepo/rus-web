@@ -120,7 +120,7 @@ export default function CheckoutForm({ total, walletBalance, gateways, hasKwik, 
               }}
             />
             <label className="block text-sm font-semibold text-slate-700">
-              Flat, floor or landmark <span className="font-normal text-slate-500">(optional)</span>
+              House number, flat or landmark <span className="font-normal text-slate-500">(optional)</span>
               <input
                 name="landmark"
                 value={landmark}
@@ -129,7 +129,7 @@ export default function CheckoutForm({ total, walletBalance, gateways, hasKwik, 
                   setLandmark(e.target.value);
                   invalidate();
                 }}
-                placeholder="e.g. Flat 3, opposite the filling station"
+                placeholder="e.g. No. 12, Flat 3, opposite the filling station"
                 className={fieldClass}
               />
             </label>

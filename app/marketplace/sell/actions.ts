@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { callApi, errorMessage, getAccount, getToken } from "@/lib/account";
 import { NIGERIAN_STATES } from "@/lib/format";
+import { inNigeria, locationKey } from "@/lib/places";
 import {
   getMyBusiness,
   getMyProduct,
@@ -224,13 +225,13 @@ export async function savePickupAddress(_prev: PickupState, formData: FormData):
   const address = text(formData.get("placeAddress"));
   const latitude = Number(text(formData.get("latitude")));
   const longitude = Number(text(formData.get("longitude")));
-  const placeId = text(formData.get("placeId"));
 
   if (contactName.length < 2) return { error: "Enter the name riders should ask for." };
   if (phone.replace(/\D/g, "").length < 10) return { error: "Enter a phone number riders can call." };
-  if (!placeId || !Number.isFinite(latitude) || !Number.isFinite(longitude) || address.length < 5) {
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || address.length < 5) {
     return { error: "Choose the pickup address from the suggestions." };
   }
+  if (!inNigeria(latitude, longitude)) return { error: "Kwik only picks up within Nigeria. Choose an address in Nigeria." };
 
   const res = await callApi("/delivery/pickup-address", {
     method: "POST",
@@ -242,7 +243,7 @@ export async function savePickupAddress(_prev: PickupState, formData: FormData):
       state: text(formData.get("placeState")) || undefined,
       latitude,
       longitude,
-      place_id: placeId,
+      place_id: locationKey(latitude, longitude),
     },
   });
   if (!res.ok) return { error: errorMessage(res, "We couldn’t save the pickup address. Please try again.") };
