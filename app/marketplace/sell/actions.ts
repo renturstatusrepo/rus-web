@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { callApi, errorMessage, getAccount, getToken } from "@/lib/account";
 import { NIGERIAN_STATES } from "@/lib/format";
+import { getPickupAddress } from "@/lib/delivery";
 import { inNigeria, locationKey } from "@/lib/places";
 import {
   getMyBusiness,
@@ -122,7 +123,10 @@ export async function saveProduct(_prev: ProductFormState, formData: FormData): 
   if (!Number.isFinite(price) || price <= 0) return { error: "Enter a price above ₦0." };
   if (!Number.isInteger(quantity)) return { error: "Enter how many you have in stock (a whole number)." };
   if (!Number.isFinite(deliveryFee)) return { error: "Enter a delivery fee of ₦0 or more." };
-  if (![0, 1, 2, 3].includes(packageSize)) return { error: "Choose the package size for Kwik." };
+  if (![0, 1, 2].includes(packageSize)) return { error: "Choose the vehicle Kwik needs for this product." };
+  if (deliveryMode === "kwik" && !(await getPickupAddress())) {
+    return { error: "Add your pickup address on the Delivery tab before choosing Kwik." };
+  }
   if (!Number.isFinite(affiliateRate) || affiliateRate > 100) return { error: "Enter an affiliate commission between 0% and 100%." };
   if (!category) return { error: "Choose a category." };
   if (!["available", "draft", "sold out"].includes(status)) return { error: "Choose whether the product is for sale." };

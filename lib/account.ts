@@ -131,6 +131,8 @@ export type Order = {
   deliveryAddress: string;
   /** Set once an order is cancelled */
   cancellation: { by: "buyer" | "seller" | "admin"; reason: string | null; refund: number } | null;
+  /** Set when Kwik delivers this item; items from one seller in a checkout share it */
+  shipmentId: string | null;
 };
 
 /** The cancellation recorded on an order's shipping details, if any. */
@@ -167,7 +169,9 @@ export async function getOrders(): Promise<Order[] | null> {
       logo: assetUrl(o.product?.merchant_logo || o.product?.businesses?.logo || o.product?.users?.photo),
     },
     deliveryState: o.shipping_details?.state ?? "",
-    deliveryAddress: o.shipping_details?.address ?? "",
+    // Kwik orders keep the exact address the rider goes to
+    deliveryAddress: o.shipping_details?.dropoff?.address ?? o.shipping_details?.address ?? "",
     cancellation: readCancellation(o.shipping_details),
+    shipmentId: o.shipment_id ? String(o.shipment_id) : null,
   }));
 }

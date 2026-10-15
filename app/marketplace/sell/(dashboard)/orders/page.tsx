@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import SellerOrderActions from "@/components/marketplace/SellerOrderActions";
+import { getSellerShipments, SHIPMENT_LABEL } from "@/lib/delivery";
 import { formatPrice } from "@/lib/format";
 import { getSellerOrders, type OrderStatus } from "@/lib/seller";
 
@@ -29,7 +30,7 @@ const statusBadge: Record<OrderStatus, { label: string; className: string }> = {
 export default async function SellerOrdersPage({ searchParams }: { searchParams: SearchParams }) {
   const { status: requested } = await searchParams;
   const status = FILTERS.find((f) => f.value === requested)?.value;
-  const orders = await getSellerOrders(status);
+  const [orders, shipments] = await Promise.all([getSellerOrders(status), getSellerShipments()]);
 
   return (
     <>
@@ -60,6 +61,7 @@ export default async function SellerOrdersPage({ searchParams }: { searchParams:
         <ul className="space-y-3">
           {orders.map((o) => {
             const badge = statusBadge[o.status] ?? { label: o.status, className: "bg-slate-100 text-slate-600" };
+            const shipment = o.shipmentId ? (shipments.get(o.shipmentId) ?? null) : null;
             return (
               <li key={o.id} className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
@@ -97,6 +99,12 @@ export default async function SellerOrdersPage({ searchParams }: { searchParams:
                           </>
                         )}
                       </p>
+                      {shipment && o.status !== "cancelled" && (
+                        <p className="text-xs">
+                          <span className="rounded-full bg-emerald-50 px-2 py-0.5 font-bold text-emerald-800">Kwik</span>{" "}
+                          <span className="font-semibold text-slate-700">{SHIPMENT_LABEL[shipment.status]?.seller}</span>
+                        </p>
+                      )}
                       {o.cancellation && (
                         <p className="text-xs text-slate-600">
                           {o.cancellation.by === "seller" ? "You cancelled this order" : `Cancelled by the ${o.cancellation.by}`}
@@ -106,7 +114,7 @@ export default async function SellerOrdersPage({ searchParams }: { searchParams:
                       )}
                     </div>
                   </div>
-                  <SellerOrderActions id={o.id} status={o.status} amount={o.amount} />
+                  <SellerOrderActions id={o.id} status={o.status} amount={o.amount} shipment={shipment} />
                 </div>
               </li>
             );
