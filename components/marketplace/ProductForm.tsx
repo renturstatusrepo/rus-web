@@ -21,6 +21,9 @@ export type ProductFormValues = {
   price: number | "";
   quantity: number | "";
   deliveryFee: number | "";
+  deliveryMode: "seller" | "kwik";
+  /** Kwik vehicle: 0 bike, 1 car, 2 van */
+  packageSize: number;
   affiliateRate: number | "";
   category: string;
   location: string;
@@ -35,7 +38,16 @@ type Props = {
   categories: { slug: string; title: string }[];
   /** The commission range sellers may offer affiliates */
   affiliate: { minRate: number; maxRate: number };
+  /** Kwik needs somewhere to collect from before a product can use it */
+  hasPickupAddress: boolean;
 };
+
+// Kwik's vehicles by size. Bigger vehicles cost more, so pick the smallest the item fits in.
+const PACKAGE_SIZES = [
+  { value: 0, label: "Bike", hint: "up to 25 kg, fits a 36 × 36 × 40 cm box" },
+  { value: 1, label: "Car", hint: "too big for a bike, up to about 500 kg" },
+  { value: 2, label: "Van", hint: "bulky or heavy items such as furniture and appliances" },
+];
 
 function VariantEditor({ label, prefix, initial }: { label: string; prefix: "size" | "color"; initial: Variant[] }) {
   // Each row keeps a stable key: the inputs hold their own values, so keying by position would
@@ -93,7 +105,8 @@ function VariantEditor({ label, prefix, initial }: { label: string; prefix: "siz
   );
 }
 
-export default function ProductForm({ values, categories, affiliate }: Props) {
+export default function ProductForm({ values, categories, affiliate, hasPickupAddress }: Props) {
+  const [deliveryMode, setDeliveryMode] = useState(values.deliveryMode);
   const [state, action] = useActionState<ProductFormState, FormData>(saveProduct, null);
   const [kept, setKept] = useState(values.images);
   const [picked, setPicked] = useState<{ name: string; url: string }[]>([]);
@@ -196,7 +209,7 @@ export default function ProductForm({ values, categories, affiliate }: Props) {
 
       <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
         <h2 className="text-lg font-extrabold text-slate-900">Price and stock</h2>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <label className="block text-sm font-semibold text-slate-700">
             Price (₦)
             <input name="price" type="number" required min={1} inputMode="numeric" defaultValue={values.price} className={field} />
@@ -204,10 +217,6 @@ export default function ProductForm({ values, categories, affiliate }: Props) {
           <label className="block text-sm font-semibold text-slate-700">
             In stock
             <input name="quantity" type="number" required min={0} step={1} inputMode="numeric" defaultValue={values.quantity} className={field} />
-          </label>
-          <label className="block text-sm font-semibold text-slate-700">
-            Delivery fee (₦)
-            <input name="deliveryFee" type="number" min={0} inputMode="numeric" defaultValue={values.deliveryFee} placeholder="0" className={field} />
           </label>
         </div>
         <label className="block text-sm font-semibold text-slate-700">
@@ -218,6 +227,64 @@ export default function ProductForm({ values, categories, affiliate }: Props) {
             <option value="sold out">Sold out</option>
           </select>
         </label>
+      </section>
+
+      <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+        <h2 className="text-lg font-extrabold text-slate-900">Delivery</h2>
+        <fieldset className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <legend className="sr-only">Who delivers this product</legend>
+          {(
+            [
+              { value: "seller", title: "I deliver it", body: "You arrange delivery and charge a flat fee." },
+              { value: "kwik", title: "Kwik rider", body: "Kwik collects from you; buyers see Kwik’s price for their address." },
+            ] as const
+          ).map((option) => (
+            <label key={option.value} className="cursor-pointer">
+              <input
+                type="radio"
+                name="deliveryMode"
+                value={option.value}
+                checked={deliveryMode === option.value}
+                onChange={() => setDeliveryMode(option.value)}
+                className="peer sr-only"
+              />
+              <span className="block h-full rounded-xl border border-slate-200 p-4 peer-checked:border-purple-700 peer-checked:bg-purple-50 peer-focus-visible:ring-2 peer-focus-visible:ring-purple-600/30">
+                <span className="block font-bold text-slate-900">{option.title}</span>
+                <span className="mt-0.5 block text-sm text-slate-600">{option.body}</span>
+              </span>
+            </label>
+          ))}
+        </fieldset>
+
+        {deliveryMode === "seller" ? (
+          <label className="block max-w-xs text-sm font-semibold text-slate-700">
+            Delivery fee (₦)
+            <input name="deliveryFee" type="number" min={0} inputMode="numeric" defaultValue={values.deliveryFee} placeholder="0" className={field} />
+          </label>
+        ) : (
+          <>
+            <input type="hidden" name="deliveryFee" value="0" />
+            <label className="block text-sm font-semibold text-slate-700">
+              Vehicle needed <span className="font-normal text-slate-500">(the smallest the item fits in; bigger costs buyers more)</span>
+              <select name="packageSize" defaultValue={values.packageSize} className={field}>
+                {PACKAGE_SIZES.map((size) => (
+                  <option key={size.value} value={size.value}>
+                    {size.label}: {size.hint}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {!hasPickupAddress && (
+              <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
+                Add your pickup address on the{" "}
+                <Link href="/marketplace/sell/delivery" className="font-bold underline">
+                  Delivery tab
+                </Link>{" "}
+                before using Kwik, so riders know where to collect from.
+              </p>
+            )}
+          </>
+        )}
       </section>
 
       <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">

@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import CancelOrderForm from "@/components/marketplace/CancelOrderForm";
 import ConfirmReceiptButton from "@/components/marketplace/ConfirmReceiptButton";
 import { getOrders, type Order } from "@/lib/account";
+import { getShipments, SHIPMENT_LABEL, type Shipment } from "@/lib/delivery";
 import { formatPrice } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Your orders", robots: { index: false } };
@@ -34,10 +35,27 @@ function byCheckout(orders: Order[]) {
   }));
 }
 
+function ShipmentLine({ shipment }: { shipment: Shipment }) {
+  return (
+    <p className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-slate-600">
+      <span className="font-semibold text-slate-800">{SHIPMENT_LABEL[shipment.status]?.buyer ?? "Delivery by Kwik"}</span>
+      {shipment.trackingUrl && ["assigned", "picked_up"].includes(shipment.status) && (
+        <a href={shipment.trackingUrl} target="_blank" rel="noopener noreferrer" className="font-bold text-purple-700 hover:underline">
+          Track the rider ↗
+        </a>
+      )}
+    </p>
+  );
+}
+
 export default async function OrdersPage({ searchParams }: { searchParams: SearchParams }) {
   const [orders, { placed }] = await Promise.all([getOrders(), searchParams]);
   if (!orders) redirect("/marketplace/login?next=/marketplace/orders");
   const checkouts = byCheckout(orders);
+  // Only orders still on their way need Kwik's latest status
+  const shipments = await getShipments(
+    orders.filter((o) => o.shipmentId && ["paid", "in-transit", "delivered"].includes(o.status)).map((o) => o.shipmentId!),
+  );
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8 sm:px-8 sm:py-12">
@@ -78,59 +96,69 @@ export default async function OrdersPage({ searchParams }: { searchParams: Searc
               </div>
 
               <ul className="divide-y divide-slate-100">
-                {checkout.items.map((order) => (
-                  <li key={order.id} className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center">
-                    <div className="flex min-w-0 flex-1 gap-4">
-                      <div className="relative size-16 shrink-0 overflow-hidden rounded-xl bg-slate-100">
-                        {order.product?.image && <Image src={order.product.image} alt="" fill sizes="64px" className="object-cover" />}
-                      </div>
-                      <div className="min-w-0">
-                        {order.product ? (
-                          <Link
-                            href={`/marketplace/product/${encodeURIComponent(order.product.id)}`}
-                            className="line-clamp-1 font-bold text-slate-900 hover:text-purple-700"
-                          >
-                            {order.product.title}
-                          </Link>
-                        ) : (
-                          <span className="font-bold text-slate-500">Product removed</span>
-                        )}
-                        <p className="text-xs text-slate-500">
-                          {order.seller.name}
-                          {` · Qty ${order.quantity}`}
-                          {order.size && ` · ${order.size}`}
-                          {order.color && ` · ${order.color}`}
-                        </p>
-                        <div className="mt-1 flex items-center gap-2">
-                          <span className="font-extrabold text-slate-900">{formatPrice(total(order))}</span>
-                          <span
-                            className={`rounded-full px-2 py-0.5 text-xs font-bold ${statusBadge[order.status]?.className ?? "bg-slate-100 text-slate-600"}`}
-                          >
-                            {statusBadge[order.status]?.label ?? order.status}
-                          </span>
+                {checkout.items.map((order) => {
+                  const shipment = order.shipmentId ? shipments.get(order.shipmentId) : undefined;
+                  // With Kwik, receipt is confirmed once the rider has delivered; cancelling also stops the rider
+                  const canConfirm = order.status === "delivered" || (order.status === "paid" && !order.shipmentId);
+                  const canCancel = order.status === "paid";
+                  return (
+                    <li key={order.id} className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center">
+                      <div className="flex min-w-0 flex-1 gap-4">
+                        <div className="relative size-16 shrink-0 overflow-hidden rounded-xl bg-slate-100">
+                          {order.product?.image && <Image src={order.product.image} alt="" fill sizes="64px" className="object-cover" />}
                         </div>
-                        {order.cancellation && (
-                          <p className="mt-1 text-xs text-slate-600">
-                            {order.cancellation.by === "buyer" ? "You cancelled this order" : `Cancelled by the ${order.cancellation.by}`}
-                            {order.cancellation.reason && `: “${order.cancellation.reason}”`}
-                            {order.cancellation.refund > 0 && (
-                              <span className="font-semibold text-emerald-700"> · {formatPrice(order.cancellation.refund)} refunded to your wallet</span>
-                            )}
+                        <div className="min-w-0">
+                          {order.product ? (
+                            <Link
+                              href={`/marketplace/product/${encodeURIComponent(order.product.id)}`}
+                              className="line-clamp-1 font-bold text-slate-900 hover:text-purple-700"
+                            >
+                              {order.product.title}
+                            </Link>
+                          ) : (
+                            <span className="font-bold text-slate-500">Product removed</span>
+                          )}
+                          <p className="text-xs text-slate-500">
+                            {order.seller.name}
+                            {` · Qty ${order.quantity}`}
+                            {order.size && ` · ${order.size}`}
+                            {order.color && ` · ${order.color}`}
                           </p>
-                        )}
-                        {order.status === "in-transit" && (
-                          <p className="mt-1 text-xs text-slate-500">On its way. Confirm receipt once it has been delivered.</p>
-                        )}
+                          <div className="mt-1 flex items-center gap-2">
+                            <span className="font-extrabold text-slate-900">{formatPrice(total(order))}</span>
+                            <span
+                              className={`rounded-full px-2 py-0.5 text-xs font-bold ${statusBadge[order.status]?.className ?? "bg-slate-100 text-slate-600"}`}
+                            >
+                              {statusBadge[order.status]?.label ?? order.status}
+                            </span>
+                          </div>
+                          {order.cancellation && (
+                            <p className="mt-1 text-xs text-slate-600">
+                              {order.cancellation.by === "buyer" ? "You cancelled this order" : `Cancelled by the ${order.cancellation.by}`}
+                              {order.cancellation.reason && `: “${order.cancellation.reason}”`}
+                              {order.cancellation.refund > 0 && (
+                                <span className="font-semibold text-emerald-700"> · {formatPrice(order.cancellation.refund)} refunded to your wallet</span>
+                              )}
+                            </p>
+                          )}
+                          {shipment ? (
+                            <ShipmentLine shipment={shipment} />
+                          ) : (
+                            order.status === "in-transit" && (
+                              <p className="mt-1 text-xs text-slate-500">On its way. Confirm receipt once it has been delivered.</p>
+                            )
+                          )}
+                        </div>
                       </div>
-                    </div>
-                    {(order.status === "paid" || order.status === "delivered") && (
-                      <div className="flex flex-col items-stretch gap-2 sm:items-end">
-                        <ConfirmReceiptButton id={order.id} />
-                        {order.status === "paid" && <CancelOrderForm id={order.id} refund={total(order)} as="buyer" />}
-                      </div>
-                    )}
-                  </li>
-                ))}
+                      {(canConfirm || canCancel) && (
+                        <div className="flex flex-col items-stretch gap-2 sm:items-end">
+                          {canConfirm && <ConfirmReceiptButton id={order.id} />}
+                          {canCancel && <CancelOrderForm id={order.id} refund={total(order)} as="buyer" />}
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
               </ul>
             </li>
           ))}

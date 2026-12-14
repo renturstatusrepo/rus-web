@@ -5,6 +5,7 @@ import CheckoutForm from "@/components/marketplace/CheckoutForm";
 import { getAccount, getGateways } from "@/lib/account";
 import { priceCart, readCart } from "@/lib/cart";
 import { formatPrice } from "@/lib/format";
+import { placesEnabled } from "@/lib/places";
 
 export const metadata: Metadata = { title: "Checkout", robots: { index: false } };
 
@@ -38,7 +39,14 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Sea
 
       <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-[1fr_320px]">
         <div className="min-w-0">
-          <CheckoutForm total={cart.total} walletBalance={account.walletBalance} gateways={gateways} />
+          <CheckoutForm
+            total={cart.total}
+            walletBalance={account.walletBalance}
+            gateways={gateways}
+            hasKwik={cart.hasKwik}
+            addressSearch={placesEnabled()}
+            defaultName={account.name}
+          />
         </div>
 
         <aside className="h-fit rounded-2xl border border-slate-200 bg-white p-5 lg:sticky lg:top-24">
@@ -64,10 +72,16 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Sea
           <dl className="mt-4 space-y-2 border-t border-slate-100 pt-4 text-sm">
             <div className="flex justify-between">
               <dt className="text-slate-600">Delivery</dt>
-              <dd className="font-semibold">{cart.delivery > 0 ? formatPrice(cart.delivery) : "—"}</dd>
+              <dd className="font-semibold">{cart.delivery > 0 ? formatPrice(cart.delivery) : cart.hasKwik ? "" : "—"}</dd>
             </div>
+            {cart.hasKwik && (
+              <div className="flex justify-between">
+                <dt className="text-slate-600">Kwik delivery</dt>
+                <dd className="font-semibold text-slate-500">Priced for your address</dd>
+              </div>
+            )}
             <div className="flex justify-between text-base">
-              <dt className="font-bold">Total</dt>
+              <dt className="font-bold">{cart.hasKwik ? "Total before Kwik" : "Total"}</dt>
               <dd className="font-extrabold">{formatPrice(cart.total)}</dd>
             </div>
           </dl>

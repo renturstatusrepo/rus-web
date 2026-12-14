@@ -55,13 +55,24 @@ export type PricedLine = CartLine & {
   unitPrice: number;
   lineTotal: number;
   deliveryFee: number;
+  /** Delivered by Kwik: its fee comes from a quote for the buyer's address, so deliveryFee is 0 here */
+  kwik: boolean;
   problem: string | null;
 };
 
-export type PricedCart = { lines: PricedLine[]; subtotal: number; delivery: number; total: number; hasProblems: boolean };
+export type PricedCart = {
+  lines: PricedLine[];
+  subtotal: number;
+  /** Sellers' own delivery fees only; Kwik's are added at checkout once the address is known */
+  delivery: number;
+  total: number;
+  hasKwik: boolean;
+  hasProblems: boolean;
+};
 
 /** Prices the cart the same way the API's cart checkout does: variant prices add to the base price,
- *  and each line pays its product's delivery fee once, regardless of quantity. */
+ *  and each line pays its product's delivery fee once, regardless of quantity. Kwik lines are priced
+ *  at checkout from a delivery quote. */
 export async function priceCart(lines: CartLine[]): Promise<PricedCart> {
   const products = await Promise.all(lines.map((l) => getProduct(l.productId)));
 
@@ -83,7 +94,8 @@ export async function priceCart(lines: CartLine[]): Promise<PricedCart> {
       product,
       unitPrice,
       lineTotal: unitPrice * line.quantity,
-      deliveryFee: product?.deliveryFee ?? 0,
+      deliveryFee: product?.deliveryMode === "kwik" ? 0 : (product?.deliveryFee ?? 0),
+      kwik: product?.deliveryMode === "kwik",
       problem,
     };
   });
@@ -91,5 +103,12 @@ export async function priceCart(lines: CartLine[]): Promise<PricedCart> {
   const payable = priced.filter((l) => !l.problem);
   const subtotal = payable.reduce((sum, l) => sum + l.lineTotal, 0);
   const delivery = payable.reduce((sum, l) => sum + l.deliveryFee, 0);
-  return { lines: priced, subtotal, delivery, total: subtotal + delivery, hasProblems: priced.some((l) => l.problem) };
+  return {
+    lines: priced,
+    subtotal,
+    delivery,
+    total: subtotal + delivery,
+    hasKwik: payable.some((l) => l.kwik),
+    hasProblems: priced.some((l) => l.problem),
+  };
 }

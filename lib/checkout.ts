@@ -8,7 +8,33 @@ import { getReferralCode } from "@/lib/affiliate";
 // handler verifies the reference we created rather than one from the URL.
 const PENDING_COOKIE = "rus_checkout";
 
-export type Shipping = { state: string; address: string };
+/** Where the order goes. name, phone and coordinates come from the address search, and Kwik needs them. */
+export type Shipping = {
+  state: string;
+  address: string;
+  name?: string;
+  phone?: string;
+  latitude?: number;
+  longitude?: number;
+  place_id?: string;
+};
+
+const str = (v: unknown, max = 500) => (typeof v === "string" ? v.slice(0, max) : undefined);
+const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : undefined);
+
+function readShipping(raw: unknown): Shipping {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const s: any = raw ?? {};
+  return {
+    state: String(s.state ?? ""),
+    address: String(s.address ?? ""),
+    ...(str(s.name, 255) && { name: str(s.name, 255) }),
+    ...(str(s.phone, 32) && { phone: str(s.phone, 32) }),
+    ...(num(s.latitude) !== undefined && { latitude: num(s.latitude) }),
+    ...(num(s.longitude) !== undefined && { longitude: num(s.longitude) }),
+    ...(str(s.place_id, 300) && { place_id: str(s.place_id, 300) }),
+  };
+}
 export type PendingPayment = { reference: string; gateway: string; shipping: Shipping };
 
 export async function savePendingPayment(pending: PendingPayment) {
@@ -30,7 +56,7 @@ export async function takePendingPayment(): Promise<PendingPayment | null> {
   try {
     const p = JSON.parse(raw);
     if (typeof p?.reference !== "string" || typeof p?.gateway !== "string") return null;
-    return { reference: p.reference, gateway: p.gateway, shipping: { state: String(p.shipping?.state ?? ""), address: String(p.shipping?.address ?? "") } };
+    return { reference: p.reference, gateway: p.gateway, shipping: readShipping(p.shipping) };
   } catch {
     return null;
   }
@@ -50,7 +76,12 @@ export type OrderResult = { ok: true; orderId: string } | { ok: false; error: st
  * Pays for the cart from the buyer's wallet. The API recomputes prices and charges the token's owner.
  * Any affiliate code the buyer arrived with goes along; the API decides which items it earns on.
  */
-export async function placeCartOrder(token: string, cart: PricedCart, shipping: Shipping): Promise<OrderResult> {
+export async function placeCartOrder(
+  token: string,
+  cart: PricedCart,
+  shipping: Shipping,
+  deliveryQuotes: string[] = [],
+): Promise<OrderResult> {
   const ref = await getReferralCode();
   const res = await callApi("/order/checkout-cart", {
     method: "POST",
@@ -64,6 +95,7 @@ export async function placeCartOrder(token: string, cart: PricedCart, shipping: 
         ...(l.color && { selected_color: l.color }),
       })),
       shipping_details: shipping,
+      ...(deliveryQuotes.length > 0 && { delivery_quotes: deliveryQuotes }),
       ...(ref && { ref }),
     },
   });

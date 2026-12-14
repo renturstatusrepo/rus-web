@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import ProductForm from "@/components/marketplace/ProductForm";
 import { getAccount } from "@/lib/account";
 import { getAffiliateSettings } from "@/lib/affiliate";
+import { getPickupAddress } from "@/lib/delivery";
 import { getCategories } from "@/lib/marketplace";
 import { getMyProduct } from "@/lib/seller";
 
@@ -15,10 +16,11 @@ export default async function EditProductPage({ params }: { params: Params }) {
   const account = await getAccount();
   if (!account) redirect("/marketplace/login?next=/marketplace/sell");
 
-  const [product, categories, affiliate] = await Promise.all([
+  const [product, categories, affiliate, pickup] = await Promise.all([
     getMyProduct(decodeURIComponent(id), account.id),
     getCategories(),
     getAffiliateSettings(),
+    getPickupAddress(),
   ]);
   if (!product) notFound();
 
@@ -33,6 +35,7 @@ export default async function EditProductPage({ params }: { params: Params }) {
       <ProductForm
         categories={options}
         affiliate={affiliate}
+        hasPickupAddress={Boolean(pickup)}
         values={{
           id: product.id,
           title: product.title,
@@ -40,6 +43,9 @@ export default async function EditProductPage({ params }: { params: Params }) {
           price: product.price,
           quantity: product.quantity,
           deliveryFee: product.deliveryFee || "",
+          deliveryMode: product.deliveryMode,
+          // Older products may carry size 3, which Kwik doesn't offer
+          packageSize: Math.min(product.packageSize, 2),
           affiliateRate: product.affiliateRate || "",
           category: product.category,
           location: product.location,

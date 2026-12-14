@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 const TABS = [
   { href: "/marketplace/sell", label: "Products", match: (p: string) => p === "/marketplace/sell" || p.startsWith("/marketplace/sell/products") },
   { href: "/marketplace/sell/orders", label: "Orders", match: (p: string) => p.startsWith("/marketplace/sell/orders") },
+  { href: "/marketplace/sell/delivery", label: "Delivery", match: (p: string) => p.startsWith("/marketplace/sell/delivery") },
 ];
 
 export default function SellerTabs() {
