@@ -153,3 +153,85 @@ export function spend(campaign: CampaignSummary) {
     metered: cap > 0,
   };
 }
+
+// ── Watching drops to earn ────────────────────────────────────────────────────
+
+export type WatchableDrop = CampaignSummary & {
+  advertiser: string | null;
+  advertiserPhoto: string | null;
+  /** Whether this viewer has already been paid for watching. One view per person, ever. */
+  watched: boolean;
+  liked: boolean;
+};
+
+function toWatchable(c: Raw): WatchableDrop {
+  return {
+    ...toSummary(c),
+    advertiser: c.users?.name ?? c.users?.username ?? c.businesses?.name ?? null,
+    advertiserPhoto:
+      typeof c.users?.photo === "string" && c.users.photo
+        ? c.users.photo.startsWith("http")
+          ? c.users.photo
+          : `${ASSET_URL}/images/${c.users.photo}`
+        : null,
+    watched: c.viewExists === true,
+    liked: c.likeExists === true,
+  };
+}
+
+/**
+ * Drops anyone can watch right now.
+ *
+ * The API serves only campaigns that are ongoing, and reports one that can no longer afford its own
+ * reward as inactive — so those are dropped here rather than offered to someone who would watch an
+ * advert and not be paid for it.
+ */
+export async function getWatchableDrops(page = 1): Promise<{ drops: WatchableDrop[]; total: number }> {
+  const token = await getToken();
+  const res = await callApi(`/campaigns/public?page=${page}&limit=24`, { token });
+  const rows: Raw[] = Array.isArray(res.body?.data) ? res.body.data : [];
+  return {
+    drops: rows.filter((c) => c.statusIndicator !== "inactive").map(toWatchable),
+    total: Number(res.body?.total || rows.length),
+  };
+}
+
+/** One drop to watch. Sends the token when there is one, so the page knows if it was already watched. */
+export async function getDrop(id: string): Promise<WatchableDrop | null> {
+  if (!id) return null;
+  const res = await callApi(`/campaign/${encodeURIComponent(id)}`, { token: await getToken() });
+  const c = res.ok ? res.body?.data : null;
+  return c?.id ? toWatchable(c) : null;
+}
+
+export type LeaderboardEntry = {
+  userId: string;
+  name: string;
+  username: string | null;
+  photo: string | null;
+  points: number;
+};
+
+export async function getLeaderboard(): Promise<LeaderboardEntry[]> {
+  try {
+    const res = await fetch(`${API_URL}/activity/leaderboard?page=1&limit=25`, { next: { revalidate: 300 } });
+    if (!res.ok) return [];
+    const json = await res.json();
+    const rows: Raw[] = Array.isArray(json?.data) ? json.data : [];
+    return rows.map((r) => ({
+      userId: String(r.user_id ?? r.userId ?? ""),
+      name: r.name || r.username || "Someone",
+      username: r.username ?? null,
+      photo:
+        typeof r.photo === "string" && r.photo
+          ? r.photo.startsWith("http")
+            ? r.photo
+            : `${ASSET_URL}/images/${r.photo}`
+          : null,
+      points: Number(r.points ?? r.total ?? r.count ?? 0),
+    }));
+  } catch (error) {
+    console.error("Leaderboard fetch failed", error);
+    return [];
+  }
+}
