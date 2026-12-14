@@ -29,9 +29,18 @@ export default function Header() {
         </Link>
 
         {/* Desktop Nav */}
-        <nav className="hidden md:flex items-center gap-8 text-sm font-semibold text-slate-600">
+        {/* gap-6, not gap-8: six items at gap-8 wrap on a narrow laptop */}
+        <nav className="hidden md:flex items-center gap-6 text-sm font-semibold text-slate-600">
           <Link href="/marketplace" className="text-purple-700 hover:text-purple-900 transition-colors">
             Marketplace
+          </Link>
+          <Link href="/drops" className="text-purple-700 hover:text-purple-900 transition-colors">
+            Drops
+          </Link>
+          {/* Goes to the advertiser's own drops, behind the sign-in the page itself asks for — the
+              same shape as "Sell" in the marketplace nav */}
+          <Link href="/campaigns" className="hover:text-purple-700 transition-colors">
+            Advertise
           </Link>
           <Link href="/#features" className="hover:text-purple-700 transition-colors">
             About
@@ -85,6 +94,20 @@ export default function Header() {
               className="px-3 py-2 text-sm font-bold text-purple-700 hover:text-purple-900"
             >
               Marketplace
+            </Link>
+            <Link
+              href="/drops"
+              onClick={() => setMobileMenuOpen(false)}
+              className="px-3 py-2 text-sm font-bold text-purple-700 hover:text-purple-900"
+            >
+              Drops
+            </Link>
+            <Link
+              href="/campaigns"
+              onClick={() => setMobileMenuOpen(false)}
+              className="px-3 py-2 text-sm font-semibold text-slate-700 hover:text-purple-700"
+            >
+              Advertise
             </Link>
             <Link
               href="/#features"
