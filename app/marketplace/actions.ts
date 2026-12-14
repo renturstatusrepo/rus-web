@@ -155,7 +155,7 @@ const dropoffFromForm = (formData: FormData): DropoffInput => ({
 });
 
 export type DeliveryQuoteResult =
-  | { ok: true; fee: number; total: number; notes: string[] }
+  | { ok: true; fee: number; total: number; byRider: boolean; notes: string[] }
   | { ok: false; error: string };
 
 /**
@@ -169,7 +169,7 @@ export async function quoteCheckoutDelivery(input: DropoffInput): Promise<Delive
   if ("error" in read) return { ok: false, error: read.error };
 
   const cart = await priceCart(await readCart());
-  if (!cart.hasKwik) return { ok: true, fee: 0, total: cart.total, notes: [] };
+  if (!cart.hasKwik) return { ok: true, fee: 0, total: cart.total, byRider: false, notes: [] };
   const quoted = await quoteDelivery(token, cart, read.dropoff);
   if (!quoted.ok) return quoted;
 
@@ -177,7 +177,7 @@ export async function quoteCheckoutDelivery(input: DropoffInput): Promise<Delive
   const notes = quoted.choice.quotes
     .filter((q) => q.provider === "seller")
     .map((q) => `${q.productIds.map(titleOf).join(", ")}: ${q.reason ?? "the seller delivers this"}.`);
-  return { ok: true, fee: quoted.choice.fee, total: cart.total + quoted.choice.fee, notes };
+  return { ok: true, fee: quoted.choice.fee, total: cart.total + quoted.choice.fee, byRider: quoted.choice.quotes.some((q) => q.provider === "kwik"), notes };
 }
 
 export type CheckoutState = { error?: string } | null;

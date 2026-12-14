@@ -70,10 +70,13 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Sea
             ))}
           </ul>
           <dl className="mt-4 space-y-2 border-t border-slate-100 pt-4 text-sm">
-            <div className="flex justify-between">
-              <dt className="text-slate-600">Delivery</dt>
-              <dd className="font-semibold">{cart.delivery > 0 ? formatPrice(cart.delivery) : cart.hasKwik ? "" : "—"}</dd>
-            </div>
+            {/* Nothing to show when every item goes by Kwik, which has its own line */}
+            {(cart.delivery > 0 || cart.lines.some((l) => !l.kwik)) && (
+              <div className="flex justify-between gap-3">
+                <dt className="text-slate-600">Delivery</dt>
+                <dd className="text-right font-semibold">{cart.delivery > 0 ? formatPrice(cart.delivery) : "Arranged with the seller"}</dd>
+              </div>
+            )}
             {cart.hasKwik && (
               <div className="flex justify-between">
                 <dt className="text-slate-600">Kwik delivery</dt>

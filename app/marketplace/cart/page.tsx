@@ -103,10 +103,13 @@ export default async function CartPage() {
               <dt className="text-slate-600">Items</dt>
               <dd className="font-semibold">{formatPrice(cart.subtotal)}</dd>
             </div>
-            <div className="flex justify-between">
-              <dt className="text-slate-600">Delivery</dt>
-              <dd className="font-semibold">{cart.delivery > 0 ? formatPrice(cart.delivery) : cart.hasKwik ? "" : "—"}</dd>
-            </div>
+            {/* Nothing to show when every item goes by Kwik, which has its own line */}
+            {(cart.delivery > 0 || cart.lines.some((l) => !l.kwik)) && (
+              <div className="flex justify-between gap-3">
+                <dt className="text-slate-600">Delivery</dt>
+                <dd className="text-right font-semibold">{cart.delivery > 0 ? formatPrice(cart.delivery) : "Arranged with the seller"}</dd>
+              </div>
+            )}
             {cart.hasKwik && (
               <div className="flex justify-between">
                 <dt className="text-slate-600">Kwik delivery</dt>

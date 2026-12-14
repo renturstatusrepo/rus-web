@@ -139,7 +139,10 @@ export default function CheckoutForm({ total, walletBalance, gateways, hasKwik, 
                 {quote ? (
                   <>
                     <p className="font-semibold text-slate-900">
-                      Kwik delivery: <span className="font-extrabold">{formatPrice(quote.fee)}</span>
+                      {quote.byRider ? "Kwik delivery" : "Delivery"}:{" "}
+                      <span className="font-extrabold">
+                        {quote.byRider || quote.fee > 0 ? formatPrice(quote.fee) : "Arranged with the seller"}
+                      </span>
                     </p>
                     {quote.notes.map((note) => (
                       <p key={note} className="mt-1 text-xs text-slate-600">
