@@ -22,6 +22,18 @@ const nextConfig: NextConfig = {
     // Next refuses to optimise images from private addresses unless told to; only ever for local development
     dangerouslyAllowLocalIP: assetsAreLocal,
   },
+  // Shared campaign links live on the link site, which shows the campaign and opens the app. Links
+  // posted while the API pointed them here (from 9 December 2026) would otherwise show "page not found".
+  // Redirects run before the affiliate proxy, so the ?ref= share code is carried over, not stripped.
+  async redirects() {
+    return [
+      {
+        source: "/c/:id",
+        destination: "https://link.renturstatus.com/c/:id",
+        permanent: false,
+      },
+    ];
+  },
   // Product photos are sent through server actions when sellers upload them
   experimental: {
     // Up to six 5 MB photos per product, plus the rest of the form
