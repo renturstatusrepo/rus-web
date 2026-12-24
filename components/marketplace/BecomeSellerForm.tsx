@@ -111,7 +111,7 @@ export default function BecomeSellerForm({ categories, suggestedName }: Props) {
       <SubmitButton pendingText="Opening your store…" className="w-full py-4 text-base">
         Open my store
       </SubmitButton>
-      <p className="text-center text-xs text-slate-500">Opening a store is free. You can edit these details later in the RUS app.</p>
+      <p className="text-center text-xs text-slate-500">Opening a store is free. You can edit these details later in Store settings.</p>
     </form>
   );
 }

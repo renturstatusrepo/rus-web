@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import LoginForm from "@/components/marketplace/LoginForm";
 import { getToken } from "@/lib/account";
+import { safeNext } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Log in", robots: { index: false } };
 
@@ -10,7 +11,7 @@ type SearchParams = Promise<{ next?: string }>;
 
 export default async function LoginPage({ searchParams }: { searchParams: SearchParams }) {
   const { next: requested } = await searchParams;
-  const next = requested?.startsWith("/marketplace") && !requested.startsWith("//") ? requested : "/marketplace";
+  const next = safeNext(requested);
   if (await getToken()) redirect(next);
 
   return (

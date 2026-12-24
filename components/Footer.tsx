@@ -7,11 +7,13 @@ const columns: { title: string; links: { label: string; href: string; external?:
   {
     title: "Explore",
     links: [
-      { label: "How it works", href: "/#how-it-works" },
-      { label: "Features", href: "/#features" },
-      { label: "For brands", href: "/#brands" },
-      { label: "Affiliate programme", href: "/affiliate" },
+      { label: "Startups", href: "/#startups" },
+      { label: "Sellers", href: "/#sellers" },
+      { label: "Compare", href: "/#compare" },
+      { label: "Pricing", href: "/#pricing" },
       { label: "Marketplace", href: "/marketplace" },
+      { label: "Watch adverts", href: "/drops" },
+      { label: "Affiliate programme", href: "/affiliate" },
     ],
   },
   {
@@ -35,7 +37,7 @@ const columns: { title: string; links: { label: string; href: string; external?:
 
 export default function Footer() {
   return (
-    <footer className="relative isolate overflow-hidden bg-rus-ink text-white">
+    <footer id="app" className="relative isolate overflow-hidden bg-rus-ink text-white">
       <div className="pointer-events-none absolute -z-10 -top-40 left-[10%] size-[520px] rounded-full bg-rus-pink/15 blur-[140px]" />
       <div className="pointer-events-none absolute -z-10 top-10 right-[5%] size-[480px] rounded-full bg-rus-cyan/10 blur-[140px]" />
       <div className="absolute inset-x-0 top-0 h-px bg-[linear-gradient(90deg,transparent,var(--color-rus-pink),var(--color-rus-indigo),var(--color-rus-cyan),transparent)] opacity-60" />
@@ -96,13 +98,6 @@ export default function Footer() {
           <p>
             © {new Date().getFullYear()} RUS Limited. All rights reserved.
           </p>
-          <span className="inline-flex w-fit items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-semibold text-white/70">
-            <span className="relative flex size-2">
-              <span className="absolute inline-flex size-full animate-ping rounded-full bg-rus-pink opacity-75" />
-              <span className="relative inline-flex size-2 rounded-full bg-rus-pink" />
-            </span>
-            Marketplace live on web · Full web app coming soon
-          </span>
         </div>
       </div>
 

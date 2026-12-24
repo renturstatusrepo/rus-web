@@ -1,6 +1,7 @@
 // Server-only helpers for signed-in marketplace features.
 // The API access token lives in an httpOnly cookie and is only ever sent to the API from the server.
 import "server-only";
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { assetUrl } from "@/lib/marketplace";
 
@@ -83,7 +84,8 @@ export type Account = {
   walletBalance: number;
 };
 
-export async function getAccount(): Promise<Account | null> {
+/** Shared by the layout and the page within one render, so it costs one request. */
+export const getAccount = cache(async (): Promise<Account | null> => {
   const token = await getToken();
   if (!token) return null;
   const res = await callApi("/user/me", { token });
@@ -97,7 +99,7 @@ export async function getAccount(): Promise<Account | null> {
     role: u.role === "business" || u.role === "icon" ? u.role : "user",
     walletBalance: Number(u.wallet_balance || 0),
   };
-}
+});
 
 export type Gateway = { id: string; label: string };
 

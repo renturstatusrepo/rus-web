@@ -27,7 +27,12 @@ export default async function AccountPage() {
         <section className={card}>
           <h2 className="text-xs font-extrabold uppercase tracking-widest text-slate-500">Wallet</h2>
           <p className="mt-2 text-3xl font-extrabold text-slate-900">{formatPrice(account.walletBalance)}</p>
-          <p className="mt-1 text-sm text-slate-500">Used first at checkout. Top up or withdraw in the RUS app.</p>
+          <p className="mt-1 text-sm text-slate-500">Used first at checkout.{!business && " Top up or withdraw in the RUS app."}</p>
+          {business && (
+            <Link href="/marketplace/sell/wallet" className="mt-4 inline-block text-sm font-bold text-purple-700 hover:underline">
+              Add money or withdraw →
+            </Link>
+          )}
         </section>
 
         <section className={card}>

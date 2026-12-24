@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { checkSignupCode, createAccount, sendSignupCode, type SignupState } from "@/app/marketplace/signup/actions";
+import { checkSignupCode, createAccount, sendSignupCode, type SignupState } from "@/app/marketplace/(shop)/signup/actions";
 import { NIGERIAN_STATES } from "@/lib/format";
 import SubmitButton from "./SubmitButton";
 

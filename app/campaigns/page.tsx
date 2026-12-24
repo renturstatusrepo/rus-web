@@ -1,104 +1,113 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
-import { formatPrice } from "@/lib/format";
+import BudgetCalculator from "@/components/dashboard/BudgetCalculator";
+import type { IconName } from "@/components/dashboard/icons";
+import { ButtonLink, Chip, Empty, Meter, PageHead, Thumb } from "@/components/dashboard/ui";
 import { getMyCampaigns, spend, type CampaignSummary } from "@/lib/campaigns";
+import { campaignState } from "@/lib/dashboard";
+import { formatPrice } from "@/lib/format";
 
-export const metadata: Metadata = { title: "My drops", robots: { index: false } };
+export const metadata: Metadata = { title: "Campaigns", robots: { index: false } };
 
-const STATUS: Record<string, { label: string; className: string }> = {
-  ongoing: { label: "Running", className: "bg-green-100 text-green-800" },
-  draft: { label: "Draft", className: "bg-slate-100 text-slate-700" },
-  inactive: { label: "Stopped", className: "bg-slate-100 text-slate-700" },
-  completed: { label: "Finished", className: "bg-slate-100 text-slate-700" },
-  "awaiting-icon": { label: "Waiting on icon", className: "bg-amber-100 text-amber-800" },
-  declined: { label: "Declined", className: "bg-red-100 text-red-700" },
+const FORMAT: Record<string, { label: string; icon: IconName; per: string }> = {
+  video: { label: "Video", icon: "play", per: "view" },
+  image: { label: "Photo", icon: "image", per: "view" },
+  link: { label: "Link", icon: "link", per: "visit" },
 };
+const COLUMNS = "lg:grid-cols-[minmax(0,2.2fr)_minmax(0,1.6fr)_repeat(3,minmax(0,0.6fr))_minmax(0,1fr)_120px]";
 
-function Row({ campaign }: { campaign: CampaignSummary }) {
-  const money = spend(campaign);
-  const status = STATUS[campaign.status] ?? { label: campaign.status, className: "bg-slate-100 text-slate-700" };
-  // A campaign the API has taken out of circulation reads as running from its status alone
-  const outOfFunds = money.metered && money.remaining <= 0;
+function Row({ campaign: c }: { campaign: CampaignSummary }) {
+  const money = spend(c);
+  const state = campaignState(c);
+  const format = FORMAT[c.option] ?? { label: "Advert", icon: "horn" as IconName, per: "view" };
+  const href = `/campaigns/${encodeURIComponent(c.id)}`;
+  const places = c.locations.length === 0 ? "" : c.locations.length > 2 ? `${c.locations.length} states` : c.locations.join(", ");
+  // Once the reward money is nearly gone the useful step is a new run: a budget can't be topped up
+  const rerun = c.type !== "free" && (state.low || state.label === "Finished");
 
   return (
-    <li className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-      <Link href={`/campaigns/${encodeURIComponent(campaign.id)}`} className="flex gap-4 p-4 hover:bg-slate-50">
-        <div className="relative size-20 shrink-0 overflow-hidden rounded-xl bg-slate-100">
-          {campaign.media && campaign.option === "image" && (
-            <Image src={campaign.media} alt="" fill sizes="80px" className="object-cover" />
-          )}
-          {campaign.option !== "image" && (
-            <span className="flex h-full items-center justify-center text-xs font-bold uppercase text-slate-400">
-              {campaign.option}
-            </span>
-          )}
-        </div>
-
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="truncate font-bold text-slate-900">{campaign.title}</h2>
-            <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${status.className}`}>{status.label}</span>
-            {outOfFunds && status.label === "Running" && (
-              <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-800">Out of budget</span>
-            )}
-          </div>
-
-          <p className="mt-1 text-xs text-slate-500">
-            {campaign.views.toLocaleString("en-NG")} views · {campaign.clicks.toLocaleString("en-NG")} clicks ·{" "}
-            {campaign.shares.toLocaleString("en-NG")} shares
+    <li className={`grid items-center gap-x-4 gap-y-3 px-4 py-4 ${COLUMNS}`}>
+      <div className="flex min-w-0 items-center gap-3.5">
+        <Thumb src={c.option === "image" ? c.media : null} icon={format.icon} />
+        <div className="min-w-0">
+          <Link href={href} className="line-clamp-2 text-[15px] font-semibold leading-5 hover:text-dash-accent">
+            {c.title}
+          </Link>
+          <p className="truncate text-[13px] text-dash-muted">
+            {[format.label, money.metered ? `${formatPrice(c.reward)} a ${format.per}` : "free, no rewards", places].filter(Boolean).join(" · ")}
           </p>
-
-          {money.metered ? (
-            <div className="mt-3">
-              <div className="h-1.5 overflow-hidden rounded-full bg-slate-200">
-                <div className="h-full rounded-full bg-purple-700" style={{ width: `${money.percent}%` }} />
-              </div>
-              <p className="mt-1.5 text-xs text-slate-600">
-                {formatPrice(money.spent)} spent · {formatPrice(money.remaining)} left of {formatPrice(money.cap)}
-              </p>
-            </div>
-          ) : (
-            <p className="mt-3 text-xs text-slate-500">Free drop — pays no rewards.</p>
-          )}
         </div>
-      </Link>
+      </div>
+      {money.metered ? (
+        <div className="lg:pr-6">
+          <Meter percent={money.percent} tone={state.low ? "amber" : state.live ? "accent" : "grey"} label={`${Math.round(money.percent)}% of the reward money used`} />
+          <p className="mt-1.5 text-[13px] text-dash-muted tabular-nums">
+            {formatPrice(money.spent)} of {formatPrice(money.cap)}
+            <span className="lg:hidden"> reward money used</span>
+          </p>
+        </div>
+      ) : (
+        <p className="text-sm text-dash-muted max-lg:hidden">No budget</p>
+      )}
+      <dl className="flex gap-6 text-[15px] tabular-nums lg:contents">
+        {([["Views", c.views], ["Clicks", c.clicks], ["Shares", c.shares]] as const).map(([label, n]) => (
+          <div key={label} className="flex items-baseline gap-1.5 lg:block lg:text-right">
+            <dd className="font-medium">{n.toLocaleString("en-NG")}</dd>
+            <dt className="text-[13px] text-dash-muted lg:sr-only">{label.toLowerCase()}</dt>
+          </div>
+        ))}
+      </dl>
+      <div>
+        <Chip tone={state.tone}>{state.label}</Chip>
+      </div>
+      <ButtonLink href={rerun ? `/campaigns/new?from=${encodeURIComponent(c.id)}` : href} kind={state.low ? "primary" : "plain"} className="!px-3">
+        {rerun ? "Run again" : "Open"}
+      </ButtonLink>
     </li>
   );
 }
 
-/**
- * Everything the advertiser is running, with what each has spent.
- *
- * The app has had this since launch; on the web an advertiser could not see a campaign at all, let
- * alone how far through its budget it was.
- */
+/** Everything the advertiser is running, with what each has spent and brought in. */
 export default async function MyCampaignsPage() {
   const campaigns = await getMyCampaigns();
 
-  if (campaigns.length === 0) {
-    return (
-      <div className="rounded-3xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center">
-        <p className="text-lg font-bold text-slate-900">No drops yet</p>
-        <p className="mx-auto mt-2 max-w-md text-sm text-slate-500">
-          A drop is an advert people are paid to watch. Set a budget and a reward per view, and it runs until the
-          budget is spent.
-        </p>
-        <Link
-          href="/campaigns/new"
-          className="mt-6 inline-block rounded-xl bg-purple-700 px-6 py-3.5 text-sm font-bold text-white hover:bg-purple-800"
-        >
-          Start your first drop
-        </Link>
-      </div>
-    );
-  }
-
   return (
-    <ul className="flex flex-col gap-3">
-      {campaigns.map((campaign) => (
-        <Row key={campaign.id} campaign={campaign} />
-      ))}
-    </ul>
+    <>
+      <PageHead title="Campaigns" sub="People watch your adverts and get paid from your budget.">
+        <ButtonLink href="/campaigns/new" kind="primary" icon="horn">
+          New campaign
+        </ButtonLink>
+      </PageHead>
+
+      {campaigns.length === 0 ? (
+        <Empty
+          title="No campaigns yet"
+          action={
+            <ButtonLink href="/campaigns/new" kind="primary">
+              Start your first campaign
+            </ButtonLink>
+          }
+        >
+          Set a budget and a reward for each view. It runs until the budget is spent.
+        </Empty>
+      ) : (
+        <div className="rounded-[14px] border border-dash-line bg-white">
+          <div aria-hidden="true" className={`hidden gap-x-4 border-b border-dash-line px-4 py-3 text-[13px] font-semibold text-dash-muted lg:grid ${COLUMNS}`}>
+            <span>Campaign</span>
+            <span>Reward money used</span>
+            <span className="text-right">Views</span>
+            <span className="text-right">Clicks</span>
+            <span className="text-right">Shares</span>
+            <span>Status</span>
+          </div>
+          <ul className="divide-y divide-dash-line">
+            {campaigns.map((c) => (
+              <Row key={c.id} campaign={c} />
+            ))}
+          </ul>
+        </div>
+      )}
+      <BudgetCalculator />
+    </>
   );
 }

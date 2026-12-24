@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { ButtonLink, Chip, PageHead } from "@/components/dashboard/ui";
 import StopCampaign from "@/components/campaigns/StopCampaign";
 import { getAccount } from "@/lib/account";
 import { formatPrice } from "@/lib/format";
 import { getMyCampaign, spend } from "@/lib/campaigns";
+import { campaignState } from "@/lib/dashboard";
 import { humanizeCategory } from "@/lib/marketplace";
 
-export const metadata: Metadata = { title: "Drop", robots: { index: false } };
+export const metadata: Metadata = { title: "Campaign", robots: { index: false } };
 
 type Params = Promise<{ id: string }>;
 
@@ -31,9 +32,17 @@ export default async function CampaignPage({ params }: { params: Params }) {
 
   const money = spend(campaign);
   const running = campaign.status === "ongoing";
+  const state = campaignState(campaign);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex max-w-5xl flex-col gap-6">
+      <PageHead title={campaign.title} sub={<Chip tone={state.tone}>{state.label}</Chip>}>
+        <ButtonLink href={`/campaigns/${encodeURIComponent(campaign.id)}/edit`}>Edit</ButtonLink>
+        <ButtonLink href={`/campaigns/new?from=${encodeURIComponent(campaign.id)}`} kind="primary">
+          Run it again
+        </ButtonLink>
+      </PageHead>
+
       <article className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
         {campaign.media && campaign.option === "image" && (
           <div className="relative aspect-video w-full bg-slate-100">
@@ -46,8 +55,7 @@ export default async function CampaignPage({ params }: { params: Params }) {
 
         <div className="flex flex-col gap-4 p-6">
           <div>
-            <h2 className="text-xl font-extrabold text-slate-900">{campaign.title}</h2>
-            <p className="mt-1 text-sm text-slate-500">
+            <p className="text-sm text-slate-500">
               {[campaign.category && humanizeCategory(campaign.category), campaign.locations.length
                 ? campaign.locations.length > 3
                   ? `${campaign.locations.length} states`
@@ -73,9 +81,9 @@ export default async function CampaignPage({ params }: { params: Params }) {
       </article>
 
       {/*
-        What the drop has actually paid out and what is left to pay with. Rewards come from a share
+        What the campaign has actually paid out and what is left to pay with. Rewards come from a share
         of the budget rather than all of it, so the budget on its own says nothing about how far the
-        drop has left to run.
+        campaign has left to run.
       */}
       {money.metered ? (
         <section className="rounded-2xl border border-purple-200 bg-purple-50 p-6">
@@ -104,13 +112,13 @@ export default async function CampaignPage({ params }: { params: Params }) {
 
           <p className="mt-4 text-xs text-purple-900/70">
             {money.remaining <= 0
-              ? "This drop has paid out everything it had, so it has stopped being shown."
+              ? "This campaign has paid out everything it had, so it has stopped being shown."
               : `Rewards are paid from ${formatPrice(money.cap)} of the ${formatPrice(campaign.budget)} budget; the rest covers the platform. ${formatPrice(campaign.reward)} a view${campaign.sharedReward > 0 ? `, ${formatPrice(campaign.sharedReward)} a shared view` : ""}.`}
           </p>
         </section>
       ) : (
         <section className="rounded-2xl border border-slate-200 bg-white p-6">
-          <p className="text-sm text-slate-600">This is a free drop. It pays no rewards and has no budget.</p>
+          <p className="text-sm text-slate-600">This is a free campaign. It pays no rewards and has no budget.</p>
         </section>
       )}
 
@@ -121,15 +129,11 @@ export default async function CampaignPage({ params }: { params: Params }) {
         <Stat label="Likes" value={campaign.likes.toLocaleString("en-NG")} />
       </section>
 
-      <div className="flex flex-wrap items-center gap-3">
-        <Link
-          href={`/campaigns/${encodeURIComponent(campaign.id)}/edit`}
-          className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 hover:border-purple-400 hover:text-purple-700"
-        >
-          Edit
-        </Link>
-        {running && <StopCampaign id={campaign.id} />}
-      </div>
+      {running && (
+        <div>
+          <StopCampaign id={campaign.id} />
+        </div>
+      )}
     </div>
   );
 }

@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
+import { PageHead } from "@/components/dashboard/ui";
 import CampaignForm from "@/components/campaigns/CampaignForm";
 import { getAccount } from "@/lib/account";
 import { type Format } from "@/lib/campaign-fields";
 import { getCategories, getMyCampaign } from "@/lib/campaigns";
 
-export const metadata: Metadata = { title: "Edit drop", robots: { index: false } };
+export const metadata: Metadata = { title: "Edit campaign", robots: { index: false } };
 
 type Params = Promise<{ id: string }>;
 
@@ -18,6 +19,8 @@ export default async function EditCampaignPage({ params }: { params: Params }) {
   if (!campaign) notFound();
 
   return (
+    <div className="flex max-w-3xl flex-col gap-6">
+      <PageHead title="Edit campaign" sub={campaign.title} />
     <CampaignForm
       editing
       categories={categories}
@@ -36,5 +39,6 @@ export default async function EditCampaignPage({ params }: { params: Params }) {
         media: campaign.media,
       }}
     />
+    </div>
   );
 }

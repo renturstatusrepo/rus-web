@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { applyAffiliate, type ApplyState } from "@/app/marketplace/affiliate/actions";
+import { applyAffiliate, type ApplyState } from "@/app/marketplace/(shop)/affiliate/actions";
 import SubmitButton from "./SubmitButton";
 
 const field =

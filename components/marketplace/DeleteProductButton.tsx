@@ -1,6 +1,7 @@
 "use client";
 
 import { deleteProduct } from "@/app/marketplace/sell/actions";
+import { BTN } from "@/components/dashboard/ui";
 import SubmitButton from "./SubmitButton";
 
 export default function DeleteProductButton({ id, title }: { id: string; title: string }) {
@@ -12,7 +13,7 @@ export default function DeleteProductButton({ id, title }: { id: string; title: 
       }}
     >
       <input type="hidden" name="id" value={id} />
-      <SubmitButton variant="secondary" pendingText="Deleting…" className="hover:!border-red-300 hover:!text-red-600">
+      <SubmitButton bare pendingText="Deleting…" className={BTN.danger}>
         Delete
       </SubmitButton>
     </form>
