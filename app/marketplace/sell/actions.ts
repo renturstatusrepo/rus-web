@@ -126,7 +126,7 @@ export async function saveProduct(_prev: ProductFormState, formData: FormData): 
   if (!Number.isFinite(deliveryFee)) return { error: "Enter a delivery fee of ₦0 or more." };
   if (![0, 1, 2].includes(packageSize)) return { error: "Choose the vehicle Kwik needs for this product." };
   if (deliveryMode === "kwik" && !(await getPickupAddress())) {
-    return { error: "Add your pickup address on the Delivery tab before choosing Kwik." };
+    return { error: "Add your pickup address in Store settings before choosing Kwik." };
   }
   if (!Number.isFinite(affiliateRate) || affiliateRate > 100) return { error: "Enter an affiliate commission between 0% and 100%." };
   if (!category) return { error: "Choose a category." };
@@ -178,15 +178,19 @@ export async function saveProduct(_prev: ProductFormState, formData: FormData): 
 
   // Show the change across the catalog, product and store pages now rather than after their 60s cache
   revalidatePath("/marketplace", "layout");
-  redirect(`/marketplace/sell?saved=${encodeURIComponent(title)}`);
+  redirect(`/marketplace/sell/products?saved=${encodeURIComponent(title)}`);
 }
 
 export async function deleteProduct(formData: FormData) {
   const { token } = await requireSession();
   const id = text(formData.get("id"));
   const res = await callApi("/product/delete", { method: "POST", token, body: { id } });
-  if (!res.ok) console.error("Product delete failed:", res.body?.message ?? res.status);
+  if (!res.ok) {
+    console.error("Product delete failed:", res.body?.message ?? res.status);
+    redirect("/marketplace/sell/products?failed=delete");
+  }
   revalidatePath("/marketplace", "layout");
+  redirect("/marketplace/sell/products?deleted=1");
 }
 
 // ── Orders ────────────────────────────────────────────────────────────────────
@@ -201,7 +205,7 @@ export async function cancelSellerOrder(_prev: OrderStatusState, formData: FormD
   if (reason.length < 3) return { error: "Tell the buyer why you’re cancelling." };
   const res = await callApi(`/order/${encodeURIComponent(id)}/cancel`, { method: "POST", token, body: { reason } });
   if (!res.ok) return { error: errorMessage(res, "We couldn’t cancel this order. Please try again.") };
-  revalidatePath("/marketplace/sell/orders");
+  revalidatePath("/marketplace/sell", "layout");
   return null;
 }
 
@@ -213,7 +217,7 @@ export async function updateOrderStatus(_prev: OrderStatusState, formData: FormD
 
   const res = await callApi(`/order/${encodeURIComponent(id)}/status`, { method: "POST", token, body: { status } });
   if (!res.ok) return { error: errorMessage(res, "We couldn’t update this order. Please try again.") };
-  revalidatePath("/marketplace/sell/orders");
+  revalidatePath("/marketplace/sell", "layout");
   return null;
 }
 
@@ -252,7 +256,7 @@ export async function savePickupAddress(_prev: PickupState, formData: FormData):
     },
   });
   if (!res.ok) return { error: errorMessage(res, "We couldn’t save the pickup address. Please try again.") };
-  revalidatePath("/marketplace/sell/delivery");
+  revalidatePath("/marketplace/sell", "layout");
   return { ok: true };
 }
 
@@ -264,7 +268,7 @@ export async function bookPickup(_prev: BookState, formData: FormData): Promise<
   const id = text(formData.get("shipmentId"));
   const res = await callApi(`/shipments/${encodeURIComponent(id)}/book`, { method: "POST", token });
   if (!res.ok) return { error: errorMessage(res, "We couldn’t book a rider. Please try again.") };
-  revalidatePath("/marketplace/sell/orders");
+  revalidatePath("/marketplace/sell", "layout");
   return { ok: true };
 }
 
@@ -292,7 +296,77 @@ export async function bulkAffiliate(_prev: BulkAffiliateState, formData: FormDat
   const result = await setAffiliateRateInBulk(rate, all ? { all: true } : { ids });
   if (!result.ok) return { error: result.error };
 
-  revalidatePath("/marketplace/sell");
+  revalidatePath("/marketplace/sell", "layout");
   const skipped = result.skipped.length ? ` ${result.skipped.length} could not be changed.` : "";
   return { done: `${result.message}.${skipped}` };
+}
+
+// ── Store profile ─────────────────────────────────────────────────────────────
+
+export type StoreState = { error?: string; ok?: boolean } | null;
+
+export async function updateStore(_prev: StoreState, formData: FormData): Promise<StoreState> {
+  const { token } = await requireSession();
+  const business = await getMyBusiness();
+  if (!business) redirect("/marketplace/sell/setup");
+
+  const name = text(formData.get("name"));
+  const handle = text(formData.get("handle")).toLowerCase();
+  const category = text(formData.get("category"));
+  const state = text(formData.get("state"));
+  const [logoFile] = files(formData, "logo");
+
+  if (name.length < 2) return { error: "Enter your business name." };
+  if (!/^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/.test(handle)) return { error: "Handles are 3–40 lowercase letters, numbers or hyphens." };
+  if (!category) return { error: "Choose what you sell." };
+  if (!NIGERIAN_STATES.includes(state) && state !== business.state) return { error: "Choose your state." };
+
+  if (handle !== business.handle) {
+    const taken = await callApi(`/business/handle/${encodeURIComponent(handle)}`, { token });
+    if (taken.ok) return { error: `The handle “${handle}” is taken. Try another.` };
+  }
+
+  let logo: string | undefined;
+  if (logoFile) {
+    const problem = checkImage(logoFile);
+    if (problem) return { error: problem };
+    logo = (await uploadImage(token, logoFile)) ?? undefined;
+    if (!logo) return { error: "We couldn’t upload your logo. Please try again." };
+  }
+
+  const res = await callApi(`/business/${encodeURIComponent(business.id)}`, {
+    method: "PATCH",
+    token,
+    body: { name, handle, category, state, ...(logo && { logo }) },
+  });
+  if (!res.ok) return { error: errorMessage(res, "We couldn’t save your store. Please try again.") };
+
+  revalidatePath("/marketplace", "layout");
+  return { ok: true };
+}
+
+// ── Creator adverts ───────────────────────────────────────────────────────────
+
+export type ReviewState = { error?: string; done?: string } | null;
+
+/** Approve an advert, ask its creator for changes, or turn it down. */
+export async function reviewAdvert(_prev: ReviewState, formData: FormData): Promise<ReviewState> {
+  const { token } = await requireSession();
+  const id = text(formData.get("id"));
+  const decision = text(formData.get("decision"));
+  const comment = text(formData.get("comment")).slice(0, 1000);
+  const version = Number(text(formData.get("version")));
+  if (!["approve", "changes", "decline"].includes(decision)) return { error: "Choose an answer." };
+  if (decision === "changes" && comment.length < 3) return { error: "Tell the creator what to change." };
+
+  const res = await callApi(`/creators/adverts/${encodeURIComponent(id)}/review`, {
+    method: "POST",
+    token,
+    // The version on screen, so approving never clears one the business hasn't seen
+    body: { decision, ...(Number.isInteger(version) && version > 0 && { version }), ...(comment && { comment }) },
+  });
+  if (!res.ok) return { error: errorMessage(res, "We couldn’t save your answer. Please try again.") };
+
+  revalidatePath("/marketplace/sell", "layout");
+  return { done: decision === "approve" ? res.body?.message || "Approved." : decision === "changes" ? "Sent to the creator." : "Turned down." };
 }

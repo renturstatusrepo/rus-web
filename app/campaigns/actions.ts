@@ -34,9 +34,9 @@ async function requireSession(next: string) {
 export type CampaignFormState = { error?: string } | null;
 
 /**
- * The fields a drop shares between creating and editing.
+ * The fields a campaign shares between creating and editing.
  *
- * Budget and reward are only read for a paid drop: a free one pays nobody, and asking the API to
+ * Budget and reward are only read for a paid campaign: a free one pays nobody, and asking the API to
  * meter a budget it will never spend only invites the minimums to reject it.
  */
 function readShared(formData: FormData): { values: Record<string, unknown>; error?: string } {
@@ -47,8 +47,8 @@ function readShared(formData: FormData): { values: Record<string, unknown>; erro
   const type = text(formData.get("type")) === "sponsored" ? "sponsored" : "free";
   const locations = formData.getAll("locations").map((l) => text(l)).filter(Boolean);
 
-  if (title.length < 3) return { values: {}, error: "Give the drop a title of at least 3 characters." };
-  if (description.length < 3) return { values: {}, error: "Say something about the drop." };
+  if (title.length < 3) return { values: {}, error: "Give the campaign a title of at least 3 characters." };
+  if (description.length < 3) return { values: {}, error: "Say something about the campaign." };
   if (!category) return { values: {}, error: "Choose a category." };
   if (locations.length === 0) return { values: {}, error: "Choose at least one location." };
 
@@ -71,7 +71,7 @@ function readShared(formData: FormData): { values: Record<string, unknown>; erro
       return { values: {}, error: `The minimum budget is ₦${MIN_BUDGET.toLocaleString("en-NG")}.` };
     }
     if (!Number.isFinite(reward) || reward < min) {
-      return { values: {}, error: `The minimum reward for a ${option} drop is ₦${min} per view.` };
+      return { values: {}, error: `The minimum reward for a ${option} campaign is ₦${min} per view.` };
     }
     if (!Number.isFinite(sharedReward)) {
       return { values: {}, error: "Enter a reward for shared views, or 0 for none." };
@@ -90,7 +90,7 @@ function readShared(formData: FormData): { values: Record<string, unknown>; erro
 }
 
 /**
- * The media a drop shows, as a stored filename — or, for a link drop, the destination itself.
+ * The media a campaign shows, as a stored filename — or, for a link campaign, the destination itself.
  *
  * Returns undefined when nothing was supplied, which an edit reads as "leave what is there".
  */
@@ -135,7 +135,7 @@ export async function createCampaign(_prev: CampaignFormState, formData: FormDat
   const option = values.option as Format;
   const { content, error: contentError } = await readContent(formData, option, token);
   if (contentError) return { error: contentError };
-  if (!content) return { error: option === "link" ? "Enter a link." : "Choose a picture or video for the drop." };
+  if (!content) return { error: option === "link" ? "Enter a link." : "Choose a picture or video for the campaign." };
 
   const res = await callApi("/campaign/create", {
     method: "POST",
@@ -152,7 +152,7 @@ export async function createCampaign(_prev: CampaignFormState, formData: FormDat
     },
   });
 
-  if (!res.ok) return { error: errorMessage(res, "We couldn’t start that drop. Please try again.") };
+  if (!res.ok) return { error: errorMessage(res, "We couldn’t start that campaign. Please try again.") };
 
   revalidatePath("/campaigns");
   redirect(`/campaigns/${encodeURIComponent(res.body?.data?.id ?? "")}`);
@@ -162,11 +162,11 @@ export async function createCampaign(_prev: CampaignFormState, formData: FormDat
 
 export async function updateCampaign(_prev: CampaignFormState, formData: FormData): Promise<CampaignFormState> {
   const id = text(formData.get("id"));
-  if (!id) return { error: "That drop could not be found." };
+  if (!id) return { error: "That campaign could not be found." };
 
   const { token, account } = await requireSession(`/campaigns/${id}/edit`);
   const existing = await getMyCampaign(id, account.id);
-  if (!existing) return { error: "That drop could not be found." };
+  if (!existing) return { error: "That campaign could not be found." };
 
   const { values, error } = readShared(formData);
   if (error) return { error };
@@ -194,7 +194,7 @@ export async function updateCampaign(_prev: CampaignFormState, formData: FormDat
     },
   });
 
-  if (!res.ok) return { error: errorMessage(res, "We couldn’t save that drop. Please try again.") };
+  if (!res.ok) return { error: errorMessage(res, "We couldn’t save that campaign. Please try again.") };
 
   revalidatePath("/campaigns");
   revalidatePath(`/campaigns/${id}`);
@@ -204,16 +204,16 @@ export async function updateCampaign(_prev: CampaignFormState, formData: FormDat
 // ── Stop ──────────────────────────────────────────────────────────────────────
 
 /**
- * Takes a drop out of circulation. The API has no "paused" state, so this is the soft delete the
+ * Takes a campaign out of circulation. The API has no "paused" state, so this is the soft delete the
  * app uses: the record and its spend stay, it simply stops being served.
  */
 export async function stopCampaign(_prev: CampaignFormState, formData: FormData): Promise<CampaignFormState> {
   const id = text(formData.get("id"));
-  if (!id) return { error: "That drop could not be found." };
+  if (!id) return { error: "That campaign could not be found." };
 
   const { token, account } = await requireSession("/campaigns");
   const existing = await getMyCampaign(id, account.id);
-  if (!existing) return { error: "That drop could not be found." };
+  if (!existing) return { error: "That campaign could not be found." };
 
   const res = await callApi("/campaign/update", {
     method: "POST",
@@ -221,7 +221,7 @@ export async function stopCampaign(_prev: CampaignFormState, formData: FormData)
     body: { id, status: "inactive" },
   });
 
-  if (!res.ok) return { error: errorMessage(res, "We couldn’t stop that drop. Please try again.") };
+  if (!res.ok) return { error: errorMessage(res, "We couldn’t stop that campaign. Please try again.") };
 
   revalidatePath("/campaigns");
   revalidatePath(`/campaigns/${id}`);

@@ -33,13 +33,13 @@ export default function Header() {
           <Link href="/marketplace" className="text-purple-700 hover:text-purple-900 transition-colors">
             Marketplace
           </Link>
-          <Link href="/#features" className="hover:text-purple-700 transition-colors">
+          <Link href="/" className="hover:text-purple-700 transition-colors">
             About
           </Link>
-          <Link href="/#download" className="hover:text-purple-700 transition-colors">
+          <Link href="/#app" className="hover:text-purple-700 transition-colors">
             Mobile App
           </Link>
-          <Link href="/#how-it-works" className="hover:text-purple-700 transition-colors">
+          <Link href="/#startups" className="hover:text-purple-700 transition-colors">
             How it works
           </Link>
         </nav>
@@ -87,21 +87,21 @@ export default function Header() {
               Marketplace
             </Link>
             <Link
-              href="/#features"
+              href="/"
               onClick={() => setMobileMenuOpen(false)}
               className="px-3 py-2 text-sm font-semibold text-slate-700 hover:text-purple-700"
             >
               About
             </Link>
             <Link
-              href="/#download"
+              href="/#app"
               onClick={() => setMobileMenuOpen(false)}
               className="px-3 py-2 text-sm font-semibold text-slate-700 hover:text-purple-700"
             >
               Mobile App
             </Link>
             <Link
-              href="/#how-it-works"
+              href="/#startups"
               onClick={() => setMobileMenuOpen(false)}
               className="px-3 py-2 text-sm font-semibold text-slate-700 hover:text-purple-700"
             >

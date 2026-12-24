@@ -276,9 +276,9 @@ export default function ProductForm({ values, categories, affiliate, hasPickupAd
             </label>
             {!hasPickupAddress && (
               <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
-                Add your pickup address on the{" "}
-                <Link href="/marketplace/sell/delivery" className="font-bold underline">
-                  Delivery tab
+                Add your pickup address in{" "}
+                <Link href="/marketplace/sell/settings#pickup" className="font-bold underline">
+                  Store settings
                 </Link>{" "}
                 before using Kwik, so riders know where to collect from.
               </p>
@@ -332,7 +332,7 @@ export default function ProductForm({ values, categories, affiliate, hasPickupAd
       )}
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
         <Link
-          href="/marketplace/sell"
+          href="/marketplace/sell/products"
           className="rounded-xl border border-slate-300 bg-white px-6 py-3.5 text-center text-sm font-bold text-slate-700 hover:border-slate-400"
         >
           Cancel

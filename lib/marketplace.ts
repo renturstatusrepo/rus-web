@@ -136,9 +136,9 @@ function toPage(res: ApiResponse<Raw[]> | null, page: number, limit = PAGE_SIZE)
   };
 }
 
-export type CatalogQuery = { q?: string; category?: string; min?: number; max?: number; page?: number };
+export type CatalogQuery = { q?: string; category?: string; min?: number; max?: number; page?: number; sort?: "newest" };
 
-export async function getCatalog({ q, category, min, max, page = 1 }: CatalogQuery): Promise<Page<ProductSummary>> {
+export async function getCatalog({ q, category, min, max, page = 1, sort }: CatalogQuery): Promise<Page<ProductSummary>> {
   const params = new URLSearchParams({ page: String(page), limit: String(PAGE_SIZE) });
 
   if (q) {
@@ -152,6 +152,7 @@ export async function getCatalog({ q, category, min, max, page = 1 }: CatalogQue
   if (category) params.set("category", category);
   if (min) params.set("price_from", String(min));
   if (max) params.set("price_to", String(max));
+  if (sort) params.set("sort", sort);
   return toPage(await api<Raw[]>(`/products/filter?${params}`), page);
 }
 

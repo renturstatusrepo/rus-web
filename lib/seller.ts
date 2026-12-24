@@ -1,6 +1,7 @@
 // Server-only reads for the seller dashboard. Every call runs with the signed-in seller's token,
 // and the API only returns their own business, products and orders.
 import "server-only";
+import { cache } from "react";
 import { callApi, errorMessage, getToken, readCancellation, type Order } from "@/lib/account";
 import { assetUrl, type Variant } from "@/lib/marketplace";
 
@@ -17,7 +18,7 @@ export type Business = {
   logo: string | null;
 };
 
-export async function getMyBusiness(): Promise<Business | null> {
+export const getMyBusiness = cache(async (): Promise<Business | null> => {
   const token = await getToken();
   if (!token) return null;
   const res = await callApi("/business", { token });
@@ -32,6 +33,31 @@ export async function getMyBusiness(): Promise<Business | null> {
     address: b.address ?? null,
     logo: assetUrl(b.logo),
   };
+});
+
+const PAGE = 100; // The most the API returns at once
+const MAX_PAGES = 20;
+
+/**
+ * Every row of one of the seller's lists. The dashboard adds these up (sales, money on its way), so a
+ * missing page would show a wrong total: any failure is thrown for the error screen instead.
+ */
+async function fetchAll(path: string): Promise<Raw[]> {
+  const token = await getToken();
+  if (!token) return [];
+  const page = async (n: number) => {
+    const res = await callApi(`${path}${path.includes("?") ? "&" : "?"}limit=${PAGE}&page=${n}`, { token });
+    if (!res.ok || !Array.isArray(res.body?.data)) throw new Error(`Could not load ${path}: ${res.body?.message ?? res.status}`);
+    return res.body as { data: Raw[]; total?: number; count?: number };
+  };
+  const rows = (await page(1)).data;
+  let last = rows.length;
+  for (let n = 2; last === PAGE && n <= MAX_PAGES; n++) {
+    const next = (await page(n)).data;
+    last = next.length;
+    rows.push(...next);
+  }
+  return rows;
 }
 
 export type ProductStatus = "available" | "sold out" | "draft";
@@ -91,13 +117,10 @@ function toSellerProduct(p: Raw): SellerProduct {
   };
 }
 
-export async function getMyProducts(): Promise<SellerProduct[]> {
-  const token = await getToken();
-  if (!token) return [];
-  const res = await callApi("/products/user?limit=100", { token });
-  const rows: Raw[] = res.ok && Array.isArray(res.body?.data) ? res.body.data : [];
+export const getMyProducts = cache(async (): Promise<SellerProduct[]> => {
+  const rows = await fetchAll("/products/user");
   return rows.filter((p) => p.category !== "plan").map(toSellerProduct);
-}
+});
 
 /** One of the seller's own products, drafts included, for the edit form. */
 export async function getMyProduct(id: string, sellerId: string): Promise<SellerProduct | null> {
@@ -116,6 +139,10 @@ export type SellerOrder = {
   orderId: string;
   status: OrderStatus;
   amount: number;
+  /** RUS's 3% and any affiliate's share, and what is left for the seller */
+  fee: number;
+  affiliateShare: number;
+  receives: number;
   quantity: number;
   size: string | null;
   color: string | null;
@@ -131,13 +158,25 @@ export type SellerOrder = {
   shipmentId: string | null;
 };
 
-export async function getSellerOrders(status?: OrderStatus): Promise<SellerOrder[]> {
-  const token = await getToken();
-  if (!token) return [];
-  const params = new URLSearchParams({ limit: "100" });
-  if (status) params.set("status", status);
-  const res = await callApi(`/orders/merchant?${params}`, { token });
-  const rows: Raw[] = res.ok && Array.isArray(res.body?.data) ? res.body.data : [];
+const COMMISSION_RATE = 0.03;
+const round2 = (n: number) => Math.round(n * 100) / 100;
+
+/** The same split the API makes when it releases the money, so the seller sees what will arrive. */
+function split(o: Raw, shipping: Raw) {
+  const price = Number(o.price || 0);
+  const discount = Number(shipping.discount || 0);
+  // Kwik's fee pays the rider and never reaches the seller
+  const delivery = shipping.delivery_provider === "kwik" ? 0 : Number(shipping.delivery_fee || 0);
+  const total = round2(Math.max(0, price + delivery - discount + Number(shipping.voucher_paid || 0)));
+  const fee = round2(total * COMMISSION_RATE);
+  const rate = o.affiliate_id ? Number(o.affiliate_rate || 0) : 0;
+  const affiliateShare = Math.min(round2((Math.max(0, price - discount + Number(shipping.voucher_paid || 0)) * rate) / 100), round2(total - fee));
+  return { fee, affiliateShare, receives: round2(Math.max(0, total - fee - affiliateShare)) };
+}
+
+/** All of the seller's orders, newest first. */
+export const getSellerOrders = cache(async (): Promise<SellerOrder[]> => {
+  const rows = await fetchAll("/orders/merchant");
   return rows.map((o) => {
     const shipping = o.shipping_details ?? {};
     return {
@@ -147,6 +186,7 @@ export async function getSellerOrders(status?: OrderStatus): Promise<SellerOrder
       // What the buyer paid for this item, which is also what a cancellation refunds. A Kwik fee is
       // refunded too, but it never reaches the seller; it pays the rider.
       amount: Math.max(0, Number(o.price || 0) + Number(shipping.delivery_fee || 0) - Number(shipping.discount || 0)),
+      ...split(o, shipping),
       quantity: Number(shipping.quantity || 1),
       size: o.selected_size || null,
       color: o.selected_color || null,
@@ -161,7 +201,7 @@ export async function getSellerOrders(status?: OrderStatus): Promise<SellerOrder
       shipmentId: o.shipment_id ? String(o.shipment_id) : null,
     };
   });
-}
+});
 
 const API_URL = process.env.API_URL || "https://api.renturstatus.com/api";
 

@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
+import { ButtonLink, PageHead } from "@/components/dashboard/ui";
+import DeleteProductButton from "@/components/marketplace/DeleteProductButton";
 import ProductForm from "@/components/marketplace/ProductForm";
 import { getAccount } from "@/lib/account";
 import { getAffiliateSettings } from "@/lib/affiliate";
@@ -31,7 +33,14 @@ export default async function EditProductPage({ params }: { params: Params }) {
 
   return (
     <>
-      <h2 className="mb-6 text-xl font-extrabold text-slate-900">Edit “{product.title}”</h2>
+      <PageHead title="Edit product" sub={product.title}>
+        {product.status === "available" && (
+          <ButtonLink href={`/marketplace/product/${encodeURIComponent(product.id)}`} icon="out">
+            See it in the shop
+          </ButtonLink>
+        )}
+        <DeleteProductButton id={product.id} title={product.title} />
+      </PageHead>
       <ProductForm
         categories={options}
         affiliate={affiliate}

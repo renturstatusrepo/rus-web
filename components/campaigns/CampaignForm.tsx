@@ -68,7 +68,7 @@ export default function CampaignForm({ values, categories, editing = false }: Pr
       )}
 
       <section className="rounded-2xl border border-slate-200 bg-white p-6">
-        <h2 className="text-sm font-extrabold uppercase tracking-widest text-slate-500">The drop</h2>
+        <h2 className="text-sm font-extrabold uppercase tracking-widest text-slate-500">The campaign</h2>
 
         <label className="mt-4 block">
           <span className="text-sm font-bold text-slate-700">Title</span>
@@ -212,7 +212,7 @@ export default function CampaignForm({ values, categories, editing = false }: Pr
                 />
                 <span className="mt-1 block text-xs text-slate-500">
                   {editing
-                    ? "A budget can only be set when the drop is created."
+                    ? "A budget can only be set when the campaign is created."
                     : `Minimum ₦${MIN_BUDGET.toLocaleString("en-NG")}, taken from your wallet now.`}
                 </span>
               </label>
@@ -229,7 +229,7 @@ export default function CampaignForm({ values, categories, editing = false }: Pr
                   required
                   className={field}
                 />
-                <span className="mt-1 block text-xs text-slate-500">Minimum ₦{minReward} for a {option} drop.</span>
+                <span className="mt-1 block text-xs text-slate-500">Minimum ₦{minReward} for a {option} campaign.</span>
               </label>
 
               <label className="block">
@@ -259,7 +259,7 @@ export default function CampaignForm({ values, categories, editing = false }: Pr
 
       <div className="flex items-center gap-3">
         <SubmitButton pendingText={editing ? "Saving…" : "Starting…"}>
-          {editing ? "Save changes" : "Start the drop"}
+          {editing ? "Save changes" : "Start the campaign"}
         </SubmitButton>
         <Link
           href={values.id ? `/campaigns/${values.id}` : "/campaigns"}

@@ -4,6 +4,7 @@
 // advertiser could not see what a campaign had spent, let alone start one. Everything here talks to
 // the same endpoints the app uses, so the two cannot drift apart on what a campaign is.
 import "server-only";
+import { cache } from "react";
 import { callApi, getToken } from "@/lib/account";
 // The form that collects these runs in the browser, so the choices and limits live apart from this
 // server-only module rather than being duplicated either side
@@ -57,7 +58,7 @@ function toSummary(c: Raw): CampaignSummary {
   const budget = Number(c.budget || 0);
   return {
     id: c.id,
-    title: c.title ?? "Untitled drop",
+    title: c.title ?? "Untitled campaign",
     description: c.description ?? "",
     type: String(c.type ?? "free"),
     option,
@@ -83,13 +84,13 @@ function toSummary(c: Raw): CampaignSummary {
 }
 
 /** The signed-in advertiser's own drops, newest first. */
-export async function getMyCampaigns(): Promise<CampaignSummary[]> {
+export const getMyCampaigns = cache(async (): Promise<CampaignSummary[]> => {
   const token = await getToken();
   if (!token) return [];
   const res = await callApi(`/campaigns/user?page=1&limit=100&all=true`, { token });
   const rows: Raw[] = Array.isArray(res.body?.data) ? res.body.data : [];
   return rows.filter((c) => !c.deleted).map(toSummary);
-}
+});
 
 /**
  * One drop, for its owner.

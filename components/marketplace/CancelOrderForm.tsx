@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { cancelMyOrder, type CancelState } from "@/app/marketplace/actions";
 import { cancelSellerOrder, type OrderStatusState } from "@/app/marketplace/sell/actions";
+import { BTN } from "@/components/dashboard/ui";
 import { formatPrice } from "@/lib/format";
 import SubmitButton from "./SubmitButton";
 
@@ -17,8 +18,14 @@ export default function CancelOrderForm({ id, refund, as }: Props) {
   const seller = as === "seller";
 
   return (
-    <details className="group w-full sm:w-72">
-      <summary className="cursor-pointer list-none text-right text-sm font-semibold text-slate-500 hover:text-red-600 group-open:text-red-600">
+    <details className={`group w-full ${seller ? "" : "sm:w-72"}`}>
+      <summary
+        className={
+          seller
+            ? `${BTN.danger} w-full cursor-pointer list-none`
+            : "cursor-pointer list-none text-right text-sm font-semibold text-slate-500 hover:text-red-600 group-open:text-red-600"
+        }
+      >
         {seller ? "Cancel and refund" : "Cancel order"}
       </summary>
       <form

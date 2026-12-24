@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PageHead } from "@/components/dashboard/ui";
 import ProductForm from "@/components/marketplace/ProductForm";
 import { getAffiliateSettings } from "@/lib/affiliate";
 import { getPickupAddress } from "@/lib/delivery";
@@ -10,7 +11,7 @@ export default async function NewProductPage() {
   const [categories, affiliate, pickup] = await Promise.all([getCategories(), getAffiliateSettings(), getPickupAddress()]);
   return (
     <>
-      <h2 className="mb-6 text-xl font-extrabold text-slate-900">Add a product</h2>
+      <PageHead title="Add a product" sub="Buyers can order it as soon as you save it." />
       <ProductForm
         categories={categories}
         affiliate={affiliate}
