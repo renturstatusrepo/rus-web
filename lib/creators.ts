@@ -41,15 +41,52 @@ export type Brief = {
   live: number;
 };
 
-export type Plan = { name: string; monthly: number; balance: number; renewsOn: string | null };
+export type Plan = {
+  name: string;
+  monthly: number;
+  balance: number;
+  renewsOn: string | null;
+  /** The last renewal could not be paid; the plan ends if the wallet isn't topped up */
+  pastDue: boolean;
+  /** Whether it may be spent on views, which is what a brief's adverts use */
+  paysForViews: boolean;
+};
+
+export type PlanOffer = { key: string; name: string; monthly: number; open: boolean; placesLeft: number | null };
+
+/** A brief as its form needs it. */
+export type BriefDetails = {
+  id: string;
+  title: string;
+  description: string;
+  avoid: string;
+  open: boolean;
+  mode: "open" | "single";
+  needsApproval: boolean;
+  reward: number;
+  creatorRate: number;
+  /** A creator has sent an advert, so the money and the way adverts are chosen can't change */
+  termsFixed: boolean;
+};
+
+const getConfig = cache(async (): Promise<Raw | null> => {
+  const token = await getToken();
+  if (!token) return null;
+  const res = await callApi("/creators/config", { token });
+  return res.ok ? (res.body?.data ?? null) : null;
+});
 
 /** Whether creator adverts are switched on. Off, the dashboard never mentions them. */
-export const creatorsEnabled = cache(async (): Promise<boolean> => {
-  const token = await getToken();
-  if (!token) return false;
-  const res = await callApi("/creators/config", { token });
-  return res.ok && res.body?.data?.enabled === true;
-});
+export const creatorsEnabled = cache(async (): Promise<boolean> => (await getConfig())?.enabled === true);
+
+/** The shares a business can offer: every 5% between the lowest and highest RUS allows, and those two. */
+export async function getCreatorRates(): Promise<number[]> {
+  const config = await getConfig();
+  const min = Number(config?.minRate) || 0.05;
+  const max = Number(config?.maxRate) || 0.2;
+  const steps = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50].map((p) => p / 100).filter((r) => r > min && r < max);
+  return [...new Set([min, ...steps, max])];
+}
 
 export const getMyBriefs = cache(async (): Promise<Brief[]> => {
   if (!(await creatorsEnabled())) return [];
@@ -101,10 +138,51 @@ export async function getBriefAdverts(briefId: string): Promise<CreatorAdvert[]>
     });
 }
 
-export async function getMyPlan(): Promise<Plan | null> {
-  const token = await getToken();
-  if (!token) return null;
-  const res = await callApi("/plans", { token });
-  const p: Raw = res.ok && res.body?.data?.enabled ? res.body.data.mine : null;
-  return p ? { name: p.name, monthly: Number(p.monthlyAmount || 0), balance: Number(p.balance || 0), renewsOn: p.renewsOn ?? null } : null;
+/** One of the business's own briefs, or null. */
+export async function getMyBrief(id: string): Promise<BriefDetails | null> {
+  const res = await callApi(`/creators/briefs/${encodeURIComponent(id)}`, { token: await getToken() });
+  const b: Raw = res.ok ? res.body?.data : null;
+  if (!b?.id || b.owner !== true) return null;
+  return {
+    id: String(b.id),
+    title: b.title ?? "",
+    description: b.description ?? "",
+    avoid: b.avoid ?? "",
+    open: b.status === "open",
+    mode: b.mode === "single" ? "single" : "open",
+    needsApproval: b.needs_approval !== false,
+    reward: Number(b.reward || 0),
+    creatorRate: Number(b.creator_rate || 0),
+    termsFixed: b.termsFixed === true,
+  };
 }
+
+/** The business's running plan and the ones on offer. Null when they couldn't be read. */
+export const getPlans = cache(async (): Promise<{ enabled: boolean; mine: Plan | null; offers: PlanOffer[] } | null> => {
+  const token = await getToken();
+  const res = token ? await callApi("/plans", { token }) : null;
+  const d: Raw = res?.ok ? res.body?.data : null;
+  if (!d) return null;
+  if (!d.enabled) return { enabled: false, mine: null, offers: [] };
+  const p: Raw = d.mine;
+  return {
+    enabled: true,
+    mine: p
+      ? {
+          name: p.name,
+          monthly: Number(p.monthlyAmount || 0),
+          balance: Number(p.balance || 0),
+          renewsOn: p.renewsOn ?? null,
+          pastDue: p.status === "past_due",
+          paysForViews: Array.isArray(p.goals) && p.goals.includes("seen"),
+        }
+      : null,
+    offers: (Array.isArray(d.plans) ? d.plans : []).map((o: Raw) => ({
+      key: String(o.key),
+      name: o.name,
+      monthly: Number(o.monthly || 0),
+      open: o.open === true,
+      placesLeft: o.placesLeft ?? null,
+    })),
+  };
+});

@@ -42,7 +42,7 @@ export default async function Shell({ account, children }: { account: Account; c
         sales,
         products,
         campaigns,
-        ...(creators ? [{ href: `${SELL}/creators`, label: "Creators", icon: "users" as const, count: briefs.reduce((s, b) => s + b.waiting, 0) }] : []),
+        ...(creators ? [{ href: `${SELL}/briefs`, label: "Briefs", icon: "users" as const, count: briefs.reduce((s, b) => s + b.waiting, 0) }] : []),
         { href: `${SELL}/settings`, label: "Store settings", icon: "store" },
       ]
     : [
