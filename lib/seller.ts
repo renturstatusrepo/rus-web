@@ -35,6 +35,9 @@ export const getMyBusiness = cache(async (): Promise<Business | null> => {
   };
 });
 
+/** Where a business page sends someone who has no business yet, and back again once they do. */
+export const registerBusinessPath = (next?: string) => `/marketplace/sell/setup${next ? `?next=${encodeURIComponent(next)}` : ""}`;
+
 const PAGE = 100; // The most the API returns at once
 const MAX_PAGES = 20;
 

@@ -6,6 +6,8 @@ const PATHS = {
   users: <><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c.6-3.8 3-5.5 6.5-5.5s5.9 1.7 6.5 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18 15c2 .7 3.2 2.3 3.5 5" /></>,
   wallet: <><rect x="3" y="6" width="18" height="14" rx="2" /><path d="M3 10h18M16 15h2M6 6l9-3v3" /></>,
   store: <path d="M4 10v10h16V10M3 9l2-5h14l2 5a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0zM10 20v-5h4v5" />,
+  bag: <><path d="M5 8h14l1 13H4z" /><path d="M8.5 8V6.5a3.5 3.5 0 0 1 7 0V8" /></>,
+  menu: <path d="M4 6h16M4 12h16M4 18h16" />,
   back: <path d="M10 5l-7 7 7 7M3 12h18" />,
   out: <path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6" />,
   plus: <path d="M12 5v14M5 12h14" />,

@@ -144,12 +144,14 @@ export function readCancellation(details: Raw): Order["cancellation"] {
   return { by, reason: details.cancel_reason || null, refund: Number(details.refund_amount || 0) };
 }
 
-export async function getOrders(): Promise<Order[] | null> {
+/** What this person bought, newest first. Null when signed out; a failure is thrown, not shown as "nothing bought". */
+export const getOrders = cache(async (): Promise<Order[] | null> => {
   const token = await getToken();
   if (!token) return null;
   const res = await callApi("/orders/user?limit=50", { token });
   if (res.status === 401) return null;
-  const rows: Raw[] = res.ok && Array.isArray(res.body?.data) ? res.body.data : [];
+  if (!res.ok || !Array.isArray(res.body?.data)) throw new Error(`Could not load purchases: ${res.body?.message ?? res.status}`);
+  const rows: Raw[] = res.body.data;
   // Map to a narrow shape: the API joins the seller's full user record onto each product
   return rows.map((o) => ({
     id: String(o.id),
@@ -176,4 +178,4 @@ export async function getOrders(): Promise<Order[] | null> {
     cancellation: readCancellation(o.shipping_details),
     shipmentId: o.shipment_id ? String(o.shipment_id) : null,
   }));
-}
+});

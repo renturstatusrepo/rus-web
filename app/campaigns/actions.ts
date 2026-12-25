@@ -13,6 +13,7 @@ import {
   type Format,
 } from "@/lib/campaign-fields";
 import { getMyCampaign, uploadMedia } from "@/lib/campaigns";
+import { getMyBusiness, registerBusinessPath } from "@/lib/seller";
 
 const text = (value: FormDataEntryValue | null) => (typeof value === "string" ? value.trim() : "");
 const amount = (value: FormDataEntryValue | null) => {
@@ -128,6 +129,7 @@ async function readContent(
 
 export async function createCampaign(_prev: CampaignFormState, formData: FormData): Promise<CampaignFormState> {
   const { token, account } = await requireSession("/campaigns/new");
+  if (!(await getMyBusiness())) redirect(registerBusinessPath("/campaigns/new"));
 
   const { values, error } = readShared(formData);
   if (error) return { error };

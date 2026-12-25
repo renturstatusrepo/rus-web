@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { emailWithdrawalCode, findAccountName, withdraw } from "@/app/marketplace/sell/wallet-actions";
+import { emailWithdrawalCode, findAccountName, withdraw } from "@/app/dashboard/wallet/actions";
 import { formatPrice } from "@/lib/format";
 import { BTN, FIELD, Notice } from "./ui";
 

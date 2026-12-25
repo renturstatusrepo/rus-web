@@ -7,7 +7,7 @@ import WithdrawForm from "@/components/dashboard/WithdrawForm";
 import { getAccount, getGateways } from "@/lib/account";
 import { dayLabel, onItsWay } from "@/lib/dashboard";
 import { formatPrice } from "@/lib/format";
-import { getSellerOrders } from "@/lib/seller";
+import { getMyBusiness, getSellerOrders } from "@/lib/seller";
 import { getBanks, getWalletPage, MIN_TOPUP, MIN_WITHDRAWAL, type WalletEntry } from "@/lib/wallet";
 
 export const metadata: Metadata = { title: "Wallet", robots: { index: false } };
@@ -32,13 +32,15 @@ function Amount({ entry: e }: { entry: WalletEntry }) {
 export default async function WalletPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const raw = await searchParams;
   const page = Math.max(1, Math.floor(Number(raw.page)) || 1);
-  const [account, orders, history, banks, gateways] = await Promise.all([getAccount(), getSellerOrders(), getWalletPage(page), getBanks(), getGateways()]);
+  const account = await getAccount();
+  const business = account?.role === "business" ? await getMyBusiness() : null;
+  const [orders, history, banks, gateways] = await Promise.all([business ? getSellerOrders() : [], getWalletPage(page), getBanks(), getGateways()]);
   const balance = account?.walletBalance ?? 0;
   const way = onItsWay(orders);
 
   return (
     <>
-      <PageHead title="Wallet" sub="Your sales, campaign budgets and withdrawals.">
+      <PageHead title="Wallet" sub="Everything you earn, spend and withdraw on RUS.">
         <a href="#add-money" className={BTN.plain}>
           Add money
         </a>
@@ -52,7 +54,7 @@ export default async function WalletPage({ searchParams }: { searchParams: Promi
           <PanelHead title="Money in and out">
             {history && history.entries.length > 0 && (
               // A plain link: this downloads a file rather than opening a page
-              <a href="/marketplace/sell/wallet/statement" download className={BTN.plain}>
+              <a href="/dashboard/wallet/statement" download className={BTN.plain}>
                 Download statement
               </a>
             )}
@@ -60,7 +62,7 @@ export default async function WalletPage({ searchParams }: { searchParams: Promi
           {!history ? (
             <p className="py-10 text-center text-[15px] text-dash-muted">We couldn’t load your history. Refresh the page to try again.</p>
           ) : history.entries.length === 0 ? (
-            <p className="py-10 text-center text-[15px] text-dash-muted">{page > 1 ? "There is nothing older." : "Nothing yet. Sales and withdrawals will be listed here."}</p>
+            <p className="py-10 text-center text-[15px] text-dash-muted">{page > 1 ? "There is nothing older." : "Nothing yet. Money you earn, spend or withdraw will be listed here."}</p>
           ) : (
             <ul className="mt-3 divide-y divide-dash-line">
               {history.entries.map((e) => (
@@ -82,8 +84,8 @@ export default async function WalletPage({ searchParams }: { searchParams: Promi
           )}
           {history && (page > 1 || history.pages > page) && (
             <nav aria-label="Wallet history pages" className="mt-4 flex justify-between gap-3 border-t border-dash-line pt-4">
-              {page > 1 ? <ButtonLink href={`/marketplace/sell/wallet?page=${page - 1}`}>Newer</ButtonLink> : <span />}
-              {history.pages > page && <ButtonLink href={`/marketplace/sell/wallet?page=${page + 1}`}>Older</ButtonLink>}
+              {page > 1 ? <ButtonLink href={`/dashboard/wallet?page=${page - 1}`}>Newer</ButtonLink> : <span />}
+              {history.pages > page && <ButtonLink href={`/dashboard/wallet?page=${page + 1}`}>Older</ButtonLink>}
             </nav>
           )}
         </Panel>
@@ -104,25 +106,27 @@ export default async function WalletPage({ searchParams }: { searchParams: Promi
             )}
           </Panel>
 
-          <Panel>
-            <h2 className="text-lg font-semibold">{formatPrice(way.total)} on its way</h2>
-            <p className="mt-0.5 text-sm text-dash-muted">
-              {way.total > 0 ? (
-                "Before the 3% RUS fee and any affiliate commission."
-              ) : (
-                <>
-                  Money from orders waits here until the buyer confirms delivery. <Link href="/marketplace/sell/orders" className="font-semibold text-dash-accent underline">See orders</Link>
-                </>
-              )}
-            </p>
-            {way.total > 0 && <OnItsWay way={way} />}
-          </Panel>
+          {business && (
+            <Panel>
+              <h2 className="text-lg font-semibold">{formatPrice(way.total)} on its way</h2>
+              <p className="mt-0.5 text-sm text-dash-muted">
+                {way.total > 0 ? (
+                  "Before the 3% RUS fee and any affiliate commission."
+                ) : (
+                  <>
+                    Money from orders waits here until the buyer confirms delivery. <Link href="/marketplace/sell/orders" className="font-semibold text-dash-accent underline">See orders</Link>
+                  </>
+                )}
+              </p>
+              {way.total > 0 && <OnItsWay way={way} />}
+            </Panel>
+          )}
 
           <Panel>
             <h2 id="add-money" className="scroll-mt-24 text-lg font-semibold">
               Add money
             </h2>
-            <p className="mt-0.5 text-sm text-dash-muted">Pay by card or transfer, then spend it on campaigns.</p>
+            <p className="mt-0.5 text-sm text-dash-muted">Pay by card or transfer, then spend it in the shop{business && " or on campaigns"}.</p>
             <AddMoney gateways={gateways} min={MIN_TOPUP} />
           </Panel>
         </div>

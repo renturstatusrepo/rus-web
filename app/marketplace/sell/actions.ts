@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { callApi, errorMessage, getAccount, getToken } from "@/lib/account";
-import { NIGERIAN_STATES } from "@/lib/format";
+import { NIGERIAN_STATES, safeNext } from "@/lib/format";
 import { getPickupAddress } from "@/lib/delivery";
 import { inNigeria, locationKey } from "@/lib/places";
 import {
@@ -44,8 +44,8 @@ export type BecomeSellerState = { error?: string } | null;
 
 export async function becomeSeller(_prev: BecomeSellerState, formData: FormData): Promise<BecomeSellerState> {
   const { token, account } = await requireSession();
-  if (account.role === "icon") return { error: "Creator accounts can’t open a store. Contact support to switch." };
-  if (await getMyBusiness()) redirect("/marketplace/sell");
+  if (account.role === "icon") return { error: "Creator accounts can’t register a business. Contact support to switch." };
+  if (await getMyBusiness()) redirect("/dashboard");
 
   const name = text(formData.get("name"));
   const handle = text(formData.get("handle")).toLowerCase();
@@ -59,7 +59,7 @@ export async function becomeSeller(_prev: BecomeSellerState, formData: FormData)
   if (!/^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])?$/.test(handle)) {
     return { error: "Handles are 3–40 lowercase letters, numbers or hyphens." };
   }
-  if (!category) return { error: "Choose what you sell." };
+  if (!category) return { error: "Choose what kind of business it is." };
   if (!NIGERIAN_STATES.includes(state)) return { error: "Choose your state." };
   if (address.length < 10) return { error: "Enter your business address." };
   if (rcNumber.length < 5) return { error: "Enter your phone number or RC number." };
@@ -80,10 +80,10 @@ export async function becomeSeller(_prev: BecomeSellerState, formData: FormData)
     token,
     body: { name, handle, category, country: "Nigeria", state, address, rcNumber, ...(logo && { logo }) },
   });
-  if (!res.ok) return { error: errorMessage(res, "We couldn’t set up your store. Please try again.") };
+  if (!res.ok) return { error: errorMessage(res, "We couldn’t register your business. Please try again.") };
 
   revalidatePath("/marketplace", "layout");
-  redirect("/marketplace/sell?welcome=1");
+  redirect(safeNext(text(formData.get("next")) || "/dashboard?welcome=1"));
 }
 
 // ── Products ──────────────────────────────────────────────────────────────────
@@ -318,7 +318,7 @@ export async function updateStore(_prev: StoreState, formData: FormData): Promis
 
   if (name.length < 2) return { error: "Enter your business name." };
   if (!/^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/.test(handle)) return { error: "Handles are 3–40 lowercase letters, numbers or hyphens." };
-  if (!category) return { error: "Choose what you sell." };
+  if (!category) return { error: "Choose what kind of business it is." };
   if (!NIGERIAN_STATES.includes(state) && state !== business.state) return { error: "Choose your state." };
 
   if (handle !== business.handle) {

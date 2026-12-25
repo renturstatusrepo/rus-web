@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { Notice, PageHead } from "@/components/dashboard/ui";
 import CampaignForm from "@/components/campaigns/CampaignForm";
 import { getAccount } from "@/lib/account";
 import { FORMATS, MIN_BUDGET, MIN_REWARD, type Format } from "@/lib/campaign-fields";
 import { getCategories, getMyCampaign } from "@/lib/campaigns";
 import { formatPrice } from "@/lib/format";
+import { getMyBusiness, registerBusinessPath } from "@/lib/seller";
 
 export const metadata: Metadata = { title: "New campaign", robots: { index: false } };
 
@@ -16,7 +18,11 @@ const isFormat = (v: unknown): v is Format => FORMATS.some((f) => f.value === v)
  * (?from=). A copy brings the words and settings; the picture or video has to be chosen again.
  */
 export default async function NewCampaignPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const [categories, raw, account] = await Promise.all([getCategories(), searchParams, getAccount()]);
+  const [categories, raw, account, business] = await Promise.all([getCategories(), searchParams, getAccount(), getMyBusiness()]);
+  if (!business) {
+    const query = new URLSearchParams(Object.entries(raw).flatMap(([k, v]) => (one(v) ? [[k, one(v)!]] : []))).toString();
+    redirect(registerBusinessPath(`/campaigns/new${query ? `?${query}` : ""}`));
+  }
   const from = one(raw.from);
   const copy = from && account ? await getMyCampaign(from, account.id) : null;
 

@@ -1,10 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
-
-type Session = { signedIn: boolean; cartCount: number };
+import { useSession } from "@/components/useSession";
 
 /**
  * The marketplace nav.
@@ -15,25 +12,7 @@ type Session = { signedIn: boolean; cartCount: number };
  * visitor. The links render immediately from static HTML; who you are arrives a moment later.
  */
 export default function MarketplaceNav() {
-  const [session, setSession] = useState<Session | null>(null);
-  const pathname = usePathname();
-
-  useEffect(() => {
-    let active = true;
-    fetch("/marketplace/session", { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: Session | null) => {
-        if (active && data) setSession(data);
-      })
-      .catch(() => {
-        // A nav that can't confirm the session still navigates; it just shows the signed-out links
-      });
-    return () => {
-      active = false;
-    };
-    // Signing in or out, or changing the cart, happens through a navigation
-  }, [pathname]);
-
+  const session = useSession();
   const link = "rounded-lg px-2.5 py-2 font-semibold text-slate-600 hover:bg-slate-100 hover:text-purple-700 sm:px-3";
 
   return (
@@ -43,18 +22,19 @@ export default function MarketplaceNav() {
           Marketplace
         </Link>
         <div className="flex items-center gap-0.5 sm:gap-1">
-          <Link href="/marketplace/sell" className={link}>
-            Sell
-          </Link>
-          <Link href="/marketplace/affiliate" className={link}>
-            Earn
-          </Link>
           {session?.signedIn ? (
-            <Link href="/marketplace/account" className={link}>
-              Account
+            // Selling and earning are both in there
+            <Link href="/dashboard" className={link}>
+              Dashboard
             </Link>
           ) : (
             <>
+              <Link href="/marketplace/sell" className={link}>
+                Sell
+              </Link>
+              <Link href="/marketplace/affiliate" className={link}>
+                Earn
+              </Link>
               <Link href="/marketplace/login" className={link}>
                 Log in
               </Link>

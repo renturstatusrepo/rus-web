@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import BudgetCalculator from "@/components/dashboard/BudgetCalculator";
 import type { IconName } from "@/components/dashboard/icons";
 import { ButtonLink, Chip, Empty, Meter, PageHead, Thumb } from "@/components/dashboard/ui";
 import { getMyCampaigns, spend, type CampaignSummary } from "@/lib/campaigns";
 import { campaignState } from "@/lib/dashboard";
 import { formatPrice } from "@/lib/format";
+import { getMyBusiness, registerBusinessPath } from "@/lib/seller";
 
 export const metadata: Metadata = { title: "Campaigns", robots: { index: false } };
 
@@ -69,14 +71,22 @@ function Row({ campaign: c }: { campaign: CampaignSummary }) {
 
 /** Everything the advertiser is running, with what each has spent and brought in. */
 export default async function MyCampaignsPage() {
-  const campaigns = await getMyCampaigns();
+  const [campaigns, business] = await Promise.all([getMyCampaigns(), getMyBusiness()]);
+  // Advertising is for businesses. Someone who advertised before that rule can still see what they paid for
+  if (!business && campaigns.length === 0) redirect(registerBusinessPath("/campaigns"));
 
   return (
     <>
       <PageHead title="Campaigns" sub="People watch your adverts and get paid from your budget.">
-        <ButtonLink href="/campaigns/new" kind="primary" icon="horn">
-          New campaign
-        </ButtonLink>
+        {business ? (
+          <ButtonLink href="/campaigns/new" kind="primary" icon="horn">
+            New campaign
+          </ButtonLink>
+        ) : (
+          <ButtonLink href={registerBusinessPath("/campaigns/new")} icon="store">
+            Register a business to run more
+          </ButtonLink>
+        )}
       </PageHead>
 
       {campaigns.length === 0 ? (
@@ -107,7 +117,7 @@ export default async function MyCampaignsPage() {
           </ul>
         </div>
       )}
-      <BudgetCalculator />
+      {business && <BudgetCalculator />}
     </>
   );
 }
