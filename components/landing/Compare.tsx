@@ -40,7 +40,7 @@ export default function Compare() {
               pass you on.
             </p>
           </div>
-          <div className="flex flex-col gap-5">
+          <div data-motion="bars" className="flex flex-col gap-5">
             <h3 className="text-lg leading-[26px] font-semibold text-[#5A6080]">Cost of one visit to your link</h3>
             <div>
               <div className="flex items-baseline justify-between gap-4">
@@ -48,7 +48,7 @@ export default function Compare() {
                 <span className="text-[34px] leading-10 font-bold tracking-tight">{formatPrice(VISIT)}</span>
               </div>
               <div className="mt-2 h-9 rounded-lg bg-[#E4E7F3]">
-                <div className="h-full rounded-lg bg-[#B81B74]" style={{ width: `${(VISIT / CLICK.high) * 100}%` }} />
+                <div data-part className="h-full rounded-lg bg-[#B81B74]" style={{ width: `${(VISIT / CLICK.high) * 100}%` }} />
               </div>
             </div>
             <div>
@@ -59,7 +59,7 @@ export default function Compare() {
                 </span>
               </div>
               <div className="mt-2 h-6 rounded-lg bg-[#E4E7F3]">
-                <div className="h-full rounded-lg bg-[#8D95B8]" style={{ marginLeft: `${(CLICK.low / CLICK.high) * 100}%` }} />
+                <div data-part className="h-full rounded-lg bg-[#8D95B8]" style={{ marginLeft: `${(CLICK.low / CLICK.high) * 100}%` }} />
               </div>
             </div>
           </div>

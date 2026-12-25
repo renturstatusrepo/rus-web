@@ -40,7 +40,7 @@ export default function MarketplacePicks({ products, categories }: { products: P
               const cell = big ? "col-span-2 lg:row-span-2" : wide ? "hidden lg:block lg:col-span-2" : full && i > 4 ? "hidden lg:block" : "";
               const box = big ? "aspect-[1.1] lg:aspect-auto lg:flex-1" : wide ? "flex-1" : "aspect-square";
               return (
-                <li key={p.id} className={`min-w-0 ${cell}`}>
+                <li key={p.id} data-motion="tile" className={`min-w-0 ${cell}`}>
                   <Link href={productPath(p.id)} className="group flex h-full flex-col">
                     <div className={`relative overflow-hidden rounded-[18px] bg-[#ECEDF3] ${box}`}>
                       {p.image && (

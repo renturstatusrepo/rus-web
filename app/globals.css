@@ -163,6 +163,24 @@ details summary::-webkit-details-marker {
   animation: fade-in-up 0.6s ease-out both;
 }
 
+/* The landing page's status rings bursting out of the phone as the page opens. CSS rather than GSAP, so it
+   starts with the first paint instead of flashing in place and then moving once the script arrives. */
+@keyframes landing-burst {
+  from {
+    opacity: 0;
+    transform: translate(var(--from-x), var(--from-y)) scale(0.1);
+  }
+  40% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .landing-burst {
+    animation: landing-burst 0.9s cubic-bezier(0.2, 1.25, 0.4, 1) backwards;
+  }
+}
+
 /* --------------------------------------------------
    Utility Enhancements
 -------------------------------------------------- */

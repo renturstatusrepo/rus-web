@@ -29,9 +29,9 @@ export default function Creators({ photos }: { photos: (string | null)[] }) {
             <span className="leading-6">Comes with a monthly plan.</span>
           </div>
         </div>
-        <div aria-hidden="true" className="flex min-w-0 justify-center gap-4">
+        <div aria-hidden="true" data-motion="deal" className="flex min-w-0 justify-center gap-4">
           {frames.map((tilt, i) => (
-            <div key={tilt} className={`relative aspect-[9/16] max-w-[190px] min-w-0 flex-1 overflow-hidden rounded-[22px] border-[6px] border-[#0D1030] bg-white ${tilt}`}>
+            <div key={tilt} data-part className={`relative aspect-[9/16] max-w-[190px] min-w-0 flex-1 overflow-hidden rounded-[22px] border-[6px] border-[#0D1030] bg-white ${tilt}`}>
               <Photo src={photos[i]} sizes="190px" />
               <svg viewBox="0 0 60 60" className="absolute top-1/2 left-1/2 w-[60px] -translate-1/2">
                 <circle cx="30" cy="30" r="30" fill="#0D1030" />
