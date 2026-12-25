@@ -34,6 +34,7 @@ const nextConfig: NextConfig = {
       },
       // Addresses from before buying and selling shared one dashboard
       { source: "/marketplace/account", destination: "/dashboard", permanent: false },
+      { source: "/marketplace/sell/creators", destination: "/marketplace/sell/briefs", permanent: false },
       { source: "/marketplace/sell/wallet/:path*", destination: "/dashboard/wallet/:path*", permanent: false },
     ];
   },

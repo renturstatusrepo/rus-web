@@ -143,7 +143,7 @@ export function needsYou(input: {
       title: `${plural(waiting, "creator advert is", "creator adverts are")} waiting for your answer`,
       detail: briefs.length === 1 ? `For your brief “${briefs[0].title}”.` : `Across ${briefs.length} briefs.`,
       action: "Review",
-      href: "/marketplace/sell/creators",
+      href: "/marketplace/sell/briefs",
     });
   }
   const edit = (p: SellerProduct) => `/marketplace/sell/products/${encodeURIComponent(p.id)}/edit`;
