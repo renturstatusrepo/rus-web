@@ -65,5 +65,5 @@ export async function createAccount(prev: SignupState, formData: FormData): Prom
 
   // The API signs the new account in straight away; fall back to the login page if it didn't
   if (!(await startSession(res.body))) redirect("/marketplace/login");
-  redirect(safeNext(text(formData.get("next")) || "/marketplace/account"));
+  redirect(safeNext(text(formData.get("next"))));
 }

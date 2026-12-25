@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { addMoney, type TopupState } from "@/app/marketplace/sell/wallet-actions";
+import { addMoney, type TopupState } from "@/app/dashboard/wallet/actions";
 import SubmitButton from "@/components/marketplace/SubmitButton";
 import type { Gateway } from "@/lib/account";
 import { BTN, FIELD, Notice } from "./ui";

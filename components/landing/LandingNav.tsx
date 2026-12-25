@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import AccountLinks from "./AccountLinks";
 import { WRAP } from "./ui";
 
 const links = [
@@ -30,15 +31,7 @@ export default function LandingNav() {
           <Link href="/marketplace" className="inline-flex min-h-11 items-center px-1.5 text-[15px] font-semibold lg:hidden">
             Marketplace
           </Link>
-          <Link href="/marketplace/login" className="hidden min-h-11 items-center px-3 font-medium hover:text-[#33469A] sm:inline-flex">
-            Log in
-          </Link>
-          <Link
-            href="/marketplace/signup"
-            className="inline-flex min-h-11 items-center rounded-[10px] bg-[#10132B] px-3.5 text-[15px] font-semibold whitespace-nowrap text-white hover:bg-[#262B52]"
-          >
-            Get started
-          </Link>
+          <AccountLinks />
         </div>
       </div>
     </header>

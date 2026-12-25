@@ -53,10 +53,10 @@ export default async function PromoteProductsPage({ searchParams }: { searchPara
   };
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-8 sm:py-12">
+    <div className="mx-auto w-full max-w-6xl px-4 py-8 in-[.dash]:max-w-none in-[.dash]:p-0 sm:px-8 sm:py-12">
       <div className="mb-6">
         <Link href="/marketplace/affiliate" className="text-sm font-bold text-purple-700 hover:underline">
-          ← Affiliate dashboard
+          ← Affiliate links
         </Link>
         <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-slate-900">Products to promote</h1>
         <p className="mt-1 text-slate-600">
@@ -68,7 +68,7 @@ export default async function PromoteProductsPage({ searchParams }: { searchPara
         <div className="rounded-3xl border border-amber-200 bg-amber-50 px-6 py-12 text-center">
           <p className="font-extrabold text-amber-900">{result.error}</p>
           <Link href="/marketplace/affiliate" className="mt-3 inline-block text-sm font-bold text-purple-700 hover:underline">
-            Go to the affiliate dashboard
+            Go to affiliate links
           </Link>
         </div>
       ) : (

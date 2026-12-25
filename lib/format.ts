@@ -10,8 +10,8 @@ export const NIGERIAN_STATES = [
   "Taraba", "Yobe", "Zamfara",
 ];
 
-/** Only allow redirects back into this site's signed-in areas, never to another site. */
+/** Where to go after signing in: the dashboard unless asked otherwise. Only allow redirects back into this site's signed-in areas, never to another site. */
 export function safeNext(value: string | null | undefined): string {
   const v = value ?? "";
-  return /^\/(marketplace|campaigns|drops)(?=$|[/?#])/.test(v) ? v : "/marketplace";
+  return /^\/(dashboard|marketplace|campaigns|drops)(?=$|[/?#])/.test(v) ? v : "/dashboard";
 }

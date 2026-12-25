@@ -18,7 +18,7 @@ export default function robots(): MetadataRoute.Robots {
           "/marketplace/cart",
           "/marketplace/checkout",
           "/marketplace/orders",
-          "/marketplace/account",
+          "/dashboard",
           "/marketplace/sell",
           "/marketplace/login",
           "/marketplace/signup",

@@ -279,7 +279,7 @@ export async function cancelMyOrder(_prev: CancelState, formData: FormData): Pro
   const res = await callApi(`/order/${encodeURIComponent(id)}/cancel`, { method: "POST", token, body: { reason } });
   if (!res.ok) return { error: errorMessage(res, "We couldn’t cancel this order. Please try again.") };
   revalidatePath("/marketplace/orders");
-  revalidatePath("/marketplace/account");
+  revalidatePath("/dashboard", "layout");
   return { refund: Number(res.body?.data?.refund || 0) };
 }
 

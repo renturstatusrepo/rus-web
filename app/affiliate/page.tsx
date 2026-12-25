@@ -198,11 +198,11 @@ export default async function AffiliateInfoPage() {
             <p className={`${eyebrow} text-rus-pink`}>For sellers</p>
             <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-slate-900">Let affiliates sell for you</h2>
             <p className="mt-4 max-w-3xl leading-relaxed text-slate-600">
-              Add a commission to any product from your seller dashboard. Affiliates will share it, and you only pay when a sale they brought
+              Add a commission to any product from your dashboard. Affiliates will share it, and you only pay when a sale they brought
               in is delivered and confirmed. The commission comes out of your share of that sale; the RUS platform fee doesn’t change.
             </p>
             <Link href="/marketplace/sell" className="mt-6 inline-block font-bold text-rus-indigo hover:underline">
-              Go to your seller dashboard →
+              Go to your dashboard →
             </Link>
           </section>
 

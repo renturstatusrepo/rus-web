@@ -90,7 +90,7 @@ export async function resolveAccountName(bankCode: string, accountNumber: string
 // ── Adding money ──────────────────────────────────────────────────────────────
 
 const TOPUP_COOKIE = "rus_topup";
-const TOPUP_PATH = "/marketplace/sell/wallet";
+const TOPUP_PATH = "/dashboard/wallet";
 
 export async function saveTopup(topup: { reference: string; gateway: string }) {
   (await cookies()).set(TOPUP_COOKIE, JSON.stringify(topup), {

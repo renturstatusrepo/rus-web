@@ -6,7 +6,7 @@ import { callApi, errorMessage, getAccount, getGateways, getToken } from "@/lib/
 import { newPaymentReference, siteUrl } from "@/lib/checkout";
 import { getBanks, MAX_TOPUP, MIN_TOPUP, MIN_WITHDRAWAL, resolveAccountName, saveTopup } from "@/lib/wallet";
 
-const WALLET = "/marketplace/sell/wallet";
+const WALLET = "/dashboard/wallet";
 
 async function requireSession() {
   const token = await getToken();
@@ -72,7 +72,7 @@ export async function withdraw(input: { amount: number; bankCode: string; accoun
       otpCode: input.code,
     },
   });
-  revalidatePath("/marketplace/sell", "layout");
+  revalidatePath("/dashboard", "layout");
   // No answer is not a refusal: the money may be on its way, and trying again could send it twice
   if (res.status >= 500) return fail("We didn’t hear back in time. Check Money in and out before you try again.");
   if (!res.ok) return fail(errorMessage(res, "The withdrawal didn’t go through. Your wallet has not been charged."));

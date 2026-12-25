@@ -1,4 +1,5 @@
 // The sums the business dashboard shows. Pure, so the numbers can be checked without a browser.
+import type { Order } from "@/lib/account";
 import type { CampaignSummary } from "@/lib/campaigns";
 import type { SellerOrder, SellerProduct } from "@/lib/seller";
 
@@ -72,7 +73,7 @@ export function campaignState(c: CampaignSummary): CampaignState {
 
 export type Todo = {
   key: string;
-  icon: "box" | "horn" | "users" | "tag";
+  icon: "box" | "bag" | "horn" | "users" | "tag";
   tone: "pink" | "amber" | "blue" | "grey";
   title: string;
   detail: string;
@@ -83,9 +84,10 @@ export type Todo = {
 const money = (n: number) => `₦${Math.round(n).toLocaleString("en-NG")}`;
 const MAX_PRODUCTS = 3;
 
-/** Everything waiting on the business, most urgent first. */
+/** Everything waiting on this person, as a seller and as a buyer, most urgent first. */
 export function needsYou(input: {
   orders: SellerOrder[];
+  purchases: Order[];
   products: SellerProduct[];
   campaigns: CampaignSummary[];
   briefs: { id: string; title: string; waiting: number }[];
@@ -103,6 +105,19 @@ export function needsYou(input: {
       detail: `${total} paid. ${paid.length === 1 ? "It" : "The oldest"} has waited since ${dayLabel(oldest.createdAt, "long")}.`,
       action: "See orders",
       href: "/marketplace/sell/orders?status=paid",
+    });
+  }
+  const arrived = input.purchases.filter((o) => o.status === "delivered");
+  if (arrived.length) {
+    const what = arrived[0].product?.title;
+    list.push({
+      key: "confirm",
+      icon: "bag",
+      tone: "blue",
+      title: arrived.length === 1 ? `Did ${what ? `“${what}”` : "your order"} arrive?` : `Confirm ${arrived.length} orders arrived`,
+      detail: `Marked as delivered. The seller${arrived.length === 1 ? " is" : "s are"} paid once you confirm.`,
+      action: "Confirm",
+      href: "/marketplace/orders",
     });
   }
   for (const c of input.campaigns) {

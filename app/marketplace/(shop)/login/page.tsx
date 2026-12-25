@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import LoginForm from "@/components/marketplace/LoginForm";
-import { getToken } from "@/lib/account";
+import { getAccount } from "@/lib/account";
 import { safeNext } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Log in", robots: { index: false } };
@@ -12,7 +12,8 @@ type SearchParams = Promise<{ next?: string }>;
 export default async function LoginPage({ searchParams }: { searchParams: SearchParams }) {
   const { next: requested } = await searchParams;
   const next = safeNext(requested);
-  if (await getToken()) redirect(next);
+  // The account, not just a cookie: an expired session has to be able to sign in again
+  if (await getAccount()) redirect(next);
 
   return (
     <div className="mx-auto max-w-md px-4 py-12 sm:py-20">
@@ -26,7 +27,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Search
       <p className="mt-6 text-center text-sm text-slate-600">
         New to RUS?{" "}
         <Link
-          href={`/marketplace/signup${next !== "/marketplace" ? `?next=${encodeURIComponent(next)}` : ""}`}
+          href={`/marketplace/signup${next !== "/dashboard" ? `?next=${encodeURIComponent(next)}` : ""}`}
           className="font-semibold text-purple-700 hover:underline"
         >
           Create an account

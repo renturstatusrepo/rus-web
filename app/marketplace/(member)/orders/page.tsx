@@ -2,13 +2,14 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { ButtonLink, Empty, PageHead } from "@/components/dashboard/ui";
 import CancelOrderForm from "@/components/marketplace/CancelOrderForm";
 import ConfirmReceiptButton from "@/components/marketplace/ConfirmReceiptButton";
 import { getOrders, type Order } from "@/lib/account";
 import { getShipments, SHIPMENT_LABEL, type Shipment } from "@/lib/delivery";
 import { formatPrice } from "@/lib/format";
 
-export const metadata: Metadata = { title: "Your orders", robots: { index: false } };
+export const metadata: Metadata = { title: "Purchases", robots: { index: false } };
 
 type SearchParams = Promise<{ placed?: string }>;
 
@@ -58,11 +59,15 @@ export default async function OrdersPage({ searchParams }: { searchParams: Searc
   );
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-8 sm:px-8 sm:py-12">
-      <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">Your orders</h1>
+    <>
+      <PageHead title="Purchases" sub="What you bought. Confirm each order once it arrives, and the seller is paid.">
+        <ButtonLink href="/marketplace" icon="search">
+          Keep shopping
+        </ButtonLink>
+      </PageHead>
 
       {placed !== undefined && (
-        <div className="mt-6 rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-emerald-900">
+        <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-emerald-900">
           <p className="font-extrabold">Order placed{placed && ` · #${placed}`}</p>
           <p className="mt-1 text-sm">
             The seller has been notified. Your payment is held in escrow until you confirm the order arrived.
@@ -71,11 +76,11 @@ export default async function OrdersPage({ searchParams }: { searchParams: Searc
       )}
 
       {checkouts.length === 0 ? (
-        <p className="mt-10 rounded-3xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center font-semibold text-slate-500">
-          You haven’t ordered anything yet.
-        </p>
+        <Empty title="You haven’t bought anything yet" action={<ButtonLink href="/marketplace" kind="primary">Shop the marketplace</ButtonLink>}>
+          Your money is held until you confirm the order arrived.
+        </Empty>
       ) : (
-        <ul className="mt-8 space-y-4">
+        <ul className="space-y-4">
           {checkouts.map((checkout) => (
             <li key={checkout.reference} className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-slate-50 px-4 py-3">
@@ -164,6 +169,6 @@ export default async function OrdersPage({ searchParams }: { searchParams: Searc
           ))}
         </ul>
       )}
-    </div>
+    </>
   );
 }

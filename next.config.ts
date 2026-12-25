@@ -32,6 +32,9 @@ const nextConfig: NextConfig = {
         destination: "https://link.renturstatus.com/c/:id",
         permanent: false,
       },
+      // Addresses from before buying and selling shared one dashboard
+      { source: "/marketplace/account", destination: "/dashboard", permanent: false },
+      { source: "/marketplace/sell/wallet/:path*", destination: "/dashboard/wallet/:path*", permanent: false },
     ];
   },
   // Product photos are sent through server actions when sellers upload them

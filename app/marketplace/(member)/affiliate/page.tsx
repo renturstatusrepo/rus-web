@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { ButtonLink, PageHead } from "@/components/dashboard/ui";
 import AffiliateApplyForm from "@/components/marketplace/AffiliateApplyForm";
 import AffiliateLinkBuilder from "@/components/marketplace/AffiliateLinkBuilder";
 import CopyLink from "@/components/marketplace/CopyLink";
@@ -130,16 +131,13 @@ export default async function AffiliatePage({ searchParams }: { searchParams: Se
       { label: "Paid to wallet", value: formatPrice(stats.released) },
     ];
     return (
-      <div className="mx-auto max-w-5xl px-4 py-8 sm:px-8 sm:py-12">
-        <div className="mb-8">
-          <p className="text-xs font-extrabold uppercase tracking-widest text-purple-700">RUS Affiliates</p>
-          <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-slate-900">Your affiliate dashboard</h1>
-          <Link
-            href="/marketplace/affiliate/products"
-            className="mt-3 inline-flex items-center gap-2 rounded-xl bg-purple-700 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-purple-700/20 hover:bg-purple-800"
-          >
-            Find products to promote →
-          </Link>
+      <div className="w-full">
+        <div className="mb-6">
+          <PageHead title="Affiliate links" sub="Share products with your link and earn on every sale.">
+            <ButtonLink href="/marketplace/affiliate/products" kind="primary">
+              Find products to promote
+            </ButtonLink>
+          </PageHead>
         </div>
 
         <section className={`${card} space-y-5`}>
@@ -193,7 +191,7 @@ export default async function AffiliatePage({ searchParams }: { searchParams: Se
 
   // Everyone else: their application's state, or the form
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8 sm:px-8 sm:py-12">
+    <div className="w-full">
       {header}
 
       {affiliate?.status === "pending" && (
