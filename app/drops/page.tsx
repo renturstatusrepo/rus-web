@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { getAccount } from "@/lib/account";
 import { formatPrice } from "@/lib/format";
+import { getOpenQuestions } from "@/lib/questions";
 import { getLeaderboard, getWatchableDrops, type WatchableDrop } from "@/lib/campaigns";
 
 export const metadata: Metadata = {
@@ -59,10 +60,11 @@ function Card({ drop }: { drop: WatchableDrop }) {
  * who would watch an advert and not be paid.
  */
 export default async function DropsPage() {
-  const [{ drops }, leaderboard, account] = await Promise.all([
+  const [{ drops }, leaderboard, account, questions] = await Promise.all([
     getWatchableDrops(),
     getLeaderboard(),
     getAccount(),
+    getOpenQuestions(),
   ]);
 
   return (
@@ -79,6 +81,11 @@ export default async function DropsPage() {
             className="self-start rounded-xl bg-purple-700 px-5 py-3 text-sm font-bold text-white hover:bg-purple-800"
           >
             Sign in to start earning
+          </Link>
+        )}
+        {questions && questions.length > 0 && (
+          <Link href="/dashboard/questions" className="self-start font-semibold text-purple-700 underline underline-offset-4 hover:text-purple-900">
+            Businesses are also paying for answers to their questions. See what you can answer
           </Link>
         )}
       </header>

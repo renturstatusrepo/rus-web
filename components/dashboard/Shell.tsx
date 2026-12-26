@@ -4,6 +4,7 @@ import { logout } from "@/app/marketplace/actions";
 import { getOrders, type Account } from "@/lib/account";
 import { getMyCampaigns } from "@/lib/campaigns";
 import { creatorsEnabled, getMyBriefs } from "@/lib/creators";
+import { getQuestionLimits } from "@/lib/questions";
 import { getMyBusiness, getSellerOrders } from "@/lib/seller";
 import Icon from "./icons";
 import NavLinks, { type NavGroup, type NavItem } from "./NavLinks";
@@ -19,13 +20,14 @@ const SELL = "/marketplace/sell";
 export default async function Shell({ account, children }: { account: Account; children: React.ReactNode }) {
   const business = account.role === "business" ? await getMyBusiness() : null;
   // A count that can't be read is left out; the page it belongs to reports the problem itself
-  const [toConfirm, toShip, briefs, creators, oldCampaigns] = await Promise.all([
+  const [toConfirm, toShip, briefs, creators, oldCampaigns, questions] = await Promise.all([
     getOrders().then((list) => list?.filter((o) => o.status === "delivered").length ?? 0, () => 0),
     business ? getSellerOrders().then((list) => list.filter((o) => o.status === "paid").length, () => 0) : 0,
     business ? getMyBriefs() : [],
     business ? creatorsEnabled() : false,
     // Campaigns bought before a business was needed still hold their owner’s money, so stay reachable
     business ? false : getMyCampaigns().then((list) => list.length > 0),
+    getQuestionLimits(),
   ]);
 
   const today: NavItem = { href: "/dashboard", label: "Today", icon: "home" };
@@ -55,7 +57,7 @@ export default async function Shell({ account, children }: { account: Account; c
     { items: [today, wallet] },
     { title: "Buying", items: [{ href: "/marketplace", label: "Shop", icon: "search", exact: true }, purchases] },
     { title: business ? "Your business" : "Business", items: work },
-    { title: "Earning", items: [affiliate] },
+    { title: "Earning", items: [...(questions ? [{ href: "/dashboard/questions", label: "Answer questions", icon: "check" as const }] : []), affiliate] },
   ];
   const groups = menu.filter((g) => g.items.length > 0);
   const tabs = business ? [today, sales, products, wallet] : [today, purchases, { ...affiliate, label: "Earn" }, wallet];

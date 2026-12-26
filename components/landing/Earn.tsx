@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { formatPrice } from "@/lib/format";
 import { MIN_REWARD } from "@/lib/campaign-fields";
+import { MIN_ANSWER_REWARD } from "./Compare";
 import { DISPLAY, Heading, SECTION, WRAP } from "./ui";
 
 const ways = [
@@ -43,6 +44,12 @@ export default function Earn() {
             </div>
           ))}
         </div>
+        <p className="text-lg leading-7">
+          Businesses also pay for answers to their questions, from {formatPrice(MIN_ANSWER_REWARD)} each time.{" "}
+          <Link href="/marketplace/login?next=/dashboard/questions" className="font-semibold underline underline-offset-4">
+            Answer questions
+          </Link>
+        </p>
       </div>
     </section>
   );

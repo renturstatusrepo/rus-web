@@ -8,7 +8,7 @@ import { Cta, Heading, SECTION, WRAP } from "./ui";
 const VISIT = Math.round(MIN_REWARD.link / REWARD_SHARE);
 const EXAMPLE = 20_000;
 // The least one person is paid for answering a business's questions (the API's FEEDBACK.minReward)
-const MIN_ANSWER_REWARD = 50;
+export const MIN_ANSWER_REWARD = 50;
 const ASK_LINK = "font-semibold text-[#33469A] underline underline-offset-4";
 const visitsFor = (budget: number) => Math.floor((budget * REWARD_SHARE) / MIN_REWARD.link).toLocaleString("en-NG");
 

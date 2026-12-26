@@ -10,7 +10,7 @@ function status(c: CampaignSummary): string {
   if (c.review === "pending") return "RUS is checking your questions. People can answer them once they are approved.";
   if (c.review === "rejected") return `RUS didn’t approve these questions. Your money is back in your ${c.planId ? "plan" : "wallet"}.`;
   if (c.status !== "ongoing") return "People can no longer answer.";
-  return campaignState(c).live ? "People are answering in the RUS app." : "The budget is spent, so people can no longer answer.";
+  return campaignState(c).live ? "People can answer now, on this website and in the RUS app." : "The budget is spent, so people can no longer answer.";
 }
 
 /** A campaign that asks questions, for the business that asked them. */
