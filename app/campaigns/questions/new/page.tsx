@@ -22,7 +22,7 @@ export default async function AskQuestionsPage({ searchParams }: { searchParams:
 
   return (
     <>
-      <PageHead title="Ask questions" sub={`Ask up to ${limits.maxQuestions}. People answer in the RUS app, once each, and are paid for it.`} />
+      <PageHead title="Ask questions" sub={`Ask up to ${limits.maxQuestions}. People answer once each and are paid for it.`} />
       <QuestionsForm
         limits={limits}
         wallet={account?.walletBalance ?? 0}
