@@ -109,12 +109,16 @@ function Running({ campaign }: { campaign: CampaignSummary }) {
             {campaign.title}
           </Link>
           <p className="text-[13px] leading-[18px] text-dash-muted">
-            {FORMAT[campaign.option] ?? "Advert"} · {plural(campaign.views, "view")} · {plural(campaign.clicks, "click")}
+            {campaign.questions
+              ? `Questions · ${campaign.views.toLocaleString("en-NG")} answered`
+              : `${FORMAT[campaign.option] ?? "Advert"} · ${plural(campaign.views, "view")} · ${plural(campaign.clicks, "click")}`}
           </p>
         </div>
         <Chip tone={state.tone}>{state.label}</Chip>
       </div>
-      {money.metered ? (
+      {campaign.questions && campaign.planId ? (
+        <p className="mt-1.5 text-[13px] text-dash-muted">{formatPrice(campaign.spent)} paid out from your plan</p>
+      ) : money.metered ? (
         <>
           <div className="mt-2">
             <Meter percent={money.percent} tone={state.low ? "amber" : "accent"} label={`${Math.round(money.percent)}% of the reward money used`} />

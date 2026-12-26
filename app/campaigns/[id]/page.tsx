@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound, redirect } from "next/navigation";
 import { ButtonLink, Chip, PageHead } from "@/components/dashboard/ui";
+import AnswersView from "@/components/campaigns/AnswersView";
 import StopCampaign from "@/components/campaigns/StopCampaign";
 import { getAccount } from "@/lib/account";
 import { formatPrice } from "@/lib/format";
@@ -12,6 +13,7 @@ import { humanizeCategory } from "@/lib/marketplace";
 export const metadata: Metadata = { title: "Campaign", robots: { index: false } };
 
 type Params = Promise<{ id: string }>;
+type SearchParams = Promise<{ started?: string }>;
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
@@ -22,13 +24,14 @@ function Stat({ label, value }: { label: string; value: string }) {
   );
 }
 
-export default async function CampaignPage({ params }: { params: Params }) {
-  const { id } = await params;
+export default async function CampaignPage({ params, searchParams }: { params: Params; searchParams: SearchParams }) {
+  const [{ id }, { started }] = await Promise.all([params, searchParams]);
   const account = await getAccount();
   if (!account) redirect(`/marketplace/login?next=/campaigns/${encodeURIComponent(id)}`);
 
   const campaign = await getMyCampaign(id, account.id);
   if (!campaign) notFound();
+  if (campaign.questions) return <AnswersView campaign={campaign} started={started === "1"} />;
 
   const money = spend(campaign);
   const running = campaign.status === "ongoing";

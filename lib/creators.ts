@@ -42,6 +42,7 @@ export type Brief = {
 };
 
 export type Plan = {
+  id: string;
   name: string;
   monthly: number;
   balance: number;
@@ -50,6 +51,8 @@ export type Plan = {
   pastDue: boolean;
   /** Whether it may be spent on views, which is what a brief's adverts use */
   paysForViews: boolean;
+  /** Whether it may be spent on answers to questions */
+  paysForAnswers: boolean;
 };
 
 export type PlanOffer = { key: string; name: string; monthly: number; open: boolean; placesLeft: number | null };
@@ -169,12 +172,14 @@ export const getPlans = cache(async (): Promise<{ enabled: boolean; mine: Plan |
     enabled: true,
     mine: p
       ? {
+          id: String(p.id),
           name: p.name,
           monthly: Number(p.monthlyAmount || 0),
           balance: Number(p.balance || 0),
           renewsOn: p.renewsOn ?? null,
           pastDue: p.status === "past_due",
           paysForViews: Array.isArray(p.goals) && p.goals.includes("seen"),
+          paysForAnswers: Array.isArray(p.goals) && p.goals.includes("feedback"),
         }
       : null,
     offers: (Array.isArray(d.plans) ? d.plans : []).map((o: Raw) => ({

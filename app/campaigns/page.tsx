@@ -7,6 +7,7 @@ import { ButtonLink, Chip, Empty, Meter, PageHead, Thumb } from "@/components/da
 import { getMyCampaigns, spend, type CampaignSummary } from "@/lib/campaigns";
 import { campaignState } from "@/lib/dashboard";
 import { formatPrice } from "@/lib/format";
+import { getQuestionLimits } from "@/lib/questions";
 import { getMyBusiness, registerBusinessPath } from "@/lib/seller";
 
 export const metadata: Metadata = { title: "Campaigns", robots: { index: false } };
@@ -16,16 +17,17 @@ const FORMAT: Record<string, { label: string; icon: IconName; per: string }> = {
   image: { label: "Photo", icon: "image", per: "view" },
   link: { label: "Link", icon: "link", per: "visit" },
 };
+const QUESTIONS = { label: "Questions", icon: "users" as IconName, per: "person" };
 const COLUMNS = "lg:grid-cols-[minmax(0,2.2fr)_minmax(0,1.6fr)_repeat(3,minmax(0,0.6fr))_minmax(0,1fr)_120px]";
 
 function Row({ campaign: c }: { campaign: CampaignSummary }) {
   const money = spend(c);
   const state = campaignState(c);
-  const format = FORMAT[c.option] ?? { label: "Advert", icon: "horn" as IconName, per: "view" };
+  const format = c.questions ? QUESTIONS : FORMAT[c.option] ?? { label: "Advert", icon: "horn" as IconName, per: "view" };
   const href = `/campaigns/${encodeURIComponent(c.id)}`;
   const places = c.locations.length === 0 ? "" : c.locations.length > 2 ? `${c.locations.length} states` : c.locations.join(", ");
   // Once the reward money is nearly gone the useful step is a new run: a budget can't be topped up
-  const rerun = c.type !== "free" && (state.low || state.label === "Finished");
+  const rerun = !c.questions && c.type !== "free" && (state.low || state.label === "Finished");
 
   return (
     <li className={`grid items-center gap-x-4 gap-y-3 px-4 py-4 ${COLUMNS}`}>
@@ -36,11 +38,13 @@ function Row({ campaign: c }: { campaign: CampaignSummary }) {
             {c.title}
           </Link>
           <p className="truncate text-[13px] text-dash-muted">
-            {[format.label, money.metered ? `${formatPrice(c.reward)} a ${format.per}` : "free, no rewards", places].filter(Boolean).join(" · ")}
+            {[format.label, c.questions && `${c.views.toLocaleString("en-NG")} answered`, money.metered ? `${formatPrice(c.reward)} a ${format.per}` : "free, no rewards", places].filter(Boolean).join(" · ")}
           </p>
         </div>
       </div>
-      {money.metered ? (
+      {c.questions && c.planId ? (
+        <p className="text-[13px] text-dash-muted tabular-nums">{formatPrice(c.spent)} paid out from your plan</p>
+      ) : money.metered ? (
         <div className="lg:pr-6">
           <Meter percent={money.percent} tone={state.low ? "amber" : state.live ? "accent" : "grey"} label={`${Math.round(money.percent)}% of the reward money used`} />
           <p className="mt-1.5 text-[13px] text-dash-muted tabular-nums">
@@ -53,7 +57,7 @@ function Row({ campaign: c }: { campaign: CampaignSummary }) {
       )}
       <dl className="flex gap-6 text-[15px] tabular-nums lg:contents">
         {([["Views", c.views], ["Clicks", c.clicks], ["Shares", c.shares]] as const).map(([label, n]) => (
-          <div key={label} className="flex items-baseline gap-1.5 lg:block lg:text-right">
+          <div key={label} className={c.questions ? "hidden lg:invisible lg:block" : "flex items-baseline gap-1.5 lg:block lg:text-right"}>
             <dd className="font-medium">{n.toLocaleString("en-NG")}</dd>
             <dt className="text-[13px] text-dash-muted lg:sr-only">{label.toLowerCase()}</dt>
           </div>
@@ -62,8 +66,8 @@ function Row({ campaign: c }: { campaign: CampaignSummary }) {
       <div>
         <Chip tone={state.tone}>{state.label}</Chip>
       </div>
-      <ButtonLink href={rerun ? `/campaigns/new?from=${encodeURIComponent(c.id)}` : href} kind={state.low ? "primary" : "plain"} className="!px-3">
-        {rerun ? "Run again" : "Open"}
+      <ButtonLink href={rerun ? `/campaigns/new?from=${encodeURIComponent(c.id)}` : href} kind={rerun && state.low ? "primary" : "plain"} className="!px-3">
+        {c.questions ? "See answers" : rerun ? "Run again" : "Open"}
       </ButtonLink>
     </li>
   );
@@ -71,17 +75,24 @@ function Row({ campaign: c }: { campaign: CampaignSummary }) {
 
 /** Everything the advertiser is running, with what each has spent and brought in. */
 export default async function MyCampaignsPage() {
-  const [campaigns, business] = await Promise.all([getMyCampaigns(), getMyBusiness()]);
+  const [campaigns, business, canAsk] = await Promise.all([getMyCampaigns(), getMyBusiness(), getQuestionLimits()]);
   // Advertising is for businesses. Someone who advertised before that rule can still see what they paid for
   if (!business && campaigns.length === 0) redirect(registerBusinessPath("/campaigns"));
 
   return (
     <>
-      <PageHead title="Campaigns" sub="People watch your adverts and get paid from your budget.">
+      <PageHead title="Campaigns" sub={canAsk ? "People are paid from your budget to watch your adverts or answer your questions." : "People watch your adverts and get paid from your budget."}>
         {business ? (
-          <ButtonLink href="/campaigns/new" kind="primary" icon="horn">
-            New campaign
-          </ButtonLink>
+          <>
+            {canAsk && (
+              <ButtonLink href="/campaigns/questions/new" icon="users">
+                Ask questions
+              </ButtonLink>
+            )}
+            <ButtonLink href="/campaigns/new" kind="primary" icon="horn">
+              New campaign
+            </ButtonLink>
+          </>
         ) : (
           <ButtonLink href={registerBusinessPath("/campaigns/new")} icon="store">
             Register a business to run more

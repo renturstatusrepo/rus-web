@@ -1,7 +1,7 @@
+import Link from "next/link";
 import { formatPrice } from "@/lib/format";
 import { MIN_BUDGET, MIN_REWARD, REWARD_SHARE } from "@/lib/campaign-fields";
 import CompareSwitcher from "./CompareSwitcher";
-import { APP_STORE_URL, PLAY_STORE_URL } from "./links";
 import { Cta, Heading, SECTION, WRAP } from "./ui";
 
 // What one link visit costs an advertiser all in: the ₦10 reward plus RUS's share of the budget
@@ -9,7 +9,7 @@ const VISIT = Math.round(MIN_REWARD.link / REWARD_SHARE);
 const EXAMPLE = 20_000;
 // The least one person is paid for answering a business's questions (the API's FEEDBACK.minReward)
 const MIN_ANSWER_REWARD = 50;
-const APP_LINK = "font-semibold text-[#33469A] underline underline-offset-4";
+const ASK_LINK = "font-semibold text-[#33469A] underline underline-offset-4";
 const visitsFor = (budget: number) => Math.floor((budget * REWARD_SHARE) / MIN_REWARD.link).toLocaleString("en-NG");
 
 /**
@@ -116,9 +116,8 @@ export default function Compare() {
           <strong className="text-[19px] leading-7">Ask real people three questions</strong>
           <span className="max-w-[78ch] basis-full text-[17px] leading-[26px] text-[#5A6080]">
             Find out what they think of your idea before you build more of it. You pay for each answer, and people earn
-            from {formatPrice(MIN_ANSWER_REWARD)} for giving one. Start it in the RUS app, on{" "}
-            <a href={PLAY_STORE_URL} target="_blank" rel="noopener noreferrer" className={APP_LINK}>Google Play</a> or the{" "}
-            <a href={APP_STORE_URL} target="_blank" rel="noopener noreferrer" className={APP_LINK}>App Store</a>.
+            from {formatPrice(MIN_ANSWER_REWARD)} for giving one.{" "}
+            <Link href="/marketplace/login?next=/campaigns/questions/new" className={ASK_LINK}>Ask your questions</Link>
           </span>
         </div>
       </div>
