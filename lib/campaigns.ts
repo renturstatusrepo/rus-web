@@ -16,7 +16,7 @@ const ASSET_URL = process.env.ASSET_URL || "https://rus-assets.fra1.cdn.digitalo
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Raw = any;
 
-export type CampaignStatus = "ongoing" | "draft" | "inactive" | "completed" | "awaiting-icon" | "declined" | "deleted";
+export type CampaignStatus = "ongoing" | "draft" | "inactive" | "completed" | "awaiting-icon" | "declined" | "cancelled" | "deleted";
 
 export type CampaignSummary = {
   id: string;
@@ -44,6 +44,11 @@ export type CampaignSummary = {
   clicks: number;
   comments: number;
   createdAt: string | null;
+  /** What a campaign that pays for answers asks; null for one that pays for views. */
+  questions: { text: string; options: string[] }[] | null;
+  review: "pending" | "approved" | "rejected" | null;
+  /** The monthly plan that funds it, when the wallet doesn't. */
+  planId: string | null;
 };
 
 function mediaUrl(file: unknown, option: string): string | null {
@@ -80,6 +85,12 @@ function toSummary(c: Raw): CampaignSummary {
     clicks: Number(c.clicks || 0),
     comments: Number(c.comments || 0),
     createdAt: c.created_at ?? null,
+    questions:
+      c.goal === "feedback"
+        ? (Array.isArray(c.questions) ? c.questions : []).map((q: Raw) => ({ text: String(q?.text ?? ""), options: Array.isArray(q?.options) ? q.options.map(String) : [] }))
+        : null,
+    review: c.review ?? null,
+    planId: c.plan_id ?? null,
   };
 }
 
@@ -185,14 +196,14 @@ function toWatchable(c: Raw): WatchableDrop {
  *
  * The API serves only campaigns that are ongoing, and reports one that can no longer afford its own
  * reward as inactive — so those are dropped here rather than offered to someone who would watch an
- * advert and not be paid for it.
+ * advert and not be paid for it. One that asks questions pays for answers, never for watching.
  */
 export async function getWatchableDrops(page = 1): Promise<{ drops: WatchableDrop[]; total: number }> {
   const token = await getToken();
   const res = await callApi(`/campaigns/public?page=${page}&limit=24`, { token });
   const rows: Raw[] = Array.isArray(res.body?.data) ? res.body.data : [];
   return {
-    drops: rows.filter((c) => c.statusIndicator !== "inactive").map(toWatchable),
+    drops: rows.filter((c) => c.statusIndicator !== "inactive" && c.goal !== "feedback").map(toWatchable),
     total: Number(res.body?.total || rows.length),
   };
 }
@@ -202,7 +213,7 @@ export async function getDrop(id: string): Promise<WatchableDrop | null> {
   if (!id) return null;
   const res = await callApi(`/campaign/${encodeURIComponent(id)}`, { token: await getToken() });
   const c = res.ok ? res.body?.data : null;
-  return c?.id ? toWatchable(c) : null;
+  return c?.id && c.goal !== "feedback" ? toWatchable(c) : null;
 }
 
 export type LeaderboardEntry = {

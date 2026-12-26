@@ -59,12 +59,16 @@ export type CampaignState = { label: string; tone: "green" | "amber" | "grey" | 
 
 export function campaignState(c: CampaignSummary): CampaignState {
   const left = Math.max(0, c.rewardBudget - c.spent);
+  if (c.review === "pending") return { label: "Being checked", tone: "amber", live: false, low: false };
+  if (c.review === "rejected") return { label: "Not approved", tone: "red", live: false, low: false };
   if (c.status === "draft") return { label: "Draft", tone: "grey", live: false, low: false };
   if (c.status === "inactive") return { label: "Stopped", tone: "grey", live: false, low: false };
   if (c.status === "completed") return { label: "Finished", tone: "grey", live: false, low: false };
   if (c.status === "awaiting-icon") return { label: "Waiting for the icon", tone: "amber", live: false, low: false };
   if (c.status === "declined") return { label: "Declined", tone: "red", live: false, low: false };
   if (c.status !== "ongoing") return { label: "Stopped", tone: "grey", live: false, low: false };
+  // A plan tops its questions up as answers come in, so what the campaign holds now says little
+  if (c.questions && c.planId) return { label: "Running", tone: "green", live: true, low: false };
   // Still "ongoing" to the API, but nobody is shown an advert that can't pay them
   if (c.rewardBudget > 0 && (left <= 0 || left < c.reward)) return { label: "Finished", tone: "grey", live: false, low: false };
   if (c.statusIndicator === "low_funds") return { label: "Low funds", tone: "amber", live: true, low: true };
@@ -128,9 +132,9 @@ export function needsYou(input: {
       icon: "horn",
       tone: "amber",
       title: `“${c.title}” is almost out of money`,
-      detail: `${money(left)} left for rewards${c.reward > 0 ? `, enough for ${plural(Math.floor(left / c.reward), "more view", "more views")}` : ""}.`,
+      detail: `${money(left)} left for rewards${c.reward > 0 ? `, enough for ${c.questions ? plural(Math.floor(left / c.reward), "more person", "more people") : plural(Math.floor(left / c.reward), "more view", "more views")}` : ""}.`,
       action: "Run it again",
-      href: `/campaigns/new?from=${encodeURIComponent(c.id)}`,
+      href: `/campaigns/${c.questions ? "questions/" : ""}new?from=${encodeURIComponent(c.id)}`,
     });
   }
   const briefs = input.briefs.filter((b) => b.waiting > 0);

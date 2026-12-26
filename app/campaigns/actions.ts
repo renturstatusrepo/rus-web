@@ -168,7 +168,7 @@ export async function updateCampaign(_prev: CampaignFormState, formData: FormDat
 
   const { token, account } = await requireSession(`/campaigns/${id}/edit`);
   const existing = await getMyCampaign(id, account.id);
-  if (!existing) return { error: "That campaign could not be found." };
+  if (!existing || existing.questions) return { error: "That campaign could not be found." };
 
   const { values, error } = readShared(formData);
   if (error) return { error };
@@ -206,8 +206,8 @@ export async function updateCampaign(_prev: CampaignFormState, formData: FormDat
 // ── Stop ──────────────────────────────────────────────────────────────────────
 
 /**
- * Takes a campaign out of circulation. The API has no "paused" state, so this is the soft delete the
- * app uses: the record and its spend stay, it simply stops being served.
+ * Takes a campaign out of circulation. There is no "paused" state, and the database refuses "inactive", so it
+ * is cancelled: the record and its spend stay, it simply stops being served.
  */
 export async function stopCampaign(_prev: CampaignFormState, formData: FormData): Promise<CampaignFormState> {
   const id = text(formData.get("id"));
@@ -220,7 +220,7 @@ export async function stopCampaign(_prev: CampaignFormState, formData: FormData)
   const res = await callApi("/campaign/update", {
     method: "POST",
     token,
-    body: { id, status: "inactive" },
+    body: { id, status: "cancelled" },
   });
 
   if (!res.ok) return { error: errorMessage(res, "We couldn’t stop that campaign. Please try again.") };

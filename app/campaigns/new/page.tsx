@@ -25,6 +25,7 @@ export default async function NewCampaignPage({ searchParams }: { searchParams: 
   }
   const from = one(raw.from);
   const copy = from && account ? await getMyCampaign(from, account.id) : null;
+  if (copy?.questions) redirect(`/campaigns/questions/new?from=${encodeURIComponent(copy.id)}`);
 
   const wanted = one(raw.option);
   const option: Format = isFormat(copy?.option) ? copy.option : isFormat(wanted) ? wanted : "image";

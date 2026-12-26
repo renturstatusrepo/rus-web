@@ -17,6 +17,8 @@ export default async function EditCampaignPage({ params }: { params: Params }) {
 
   const [campaign, categories] = await Promise.all([getMyCampaign(id, account.id), getCategories()]);
   if (!campaign) notFound();
+  // People may have answered already, so what was asked stays as it is
+  if (campaign.questions) redirect(`/campaigns/${encodeURIComponent(id)}`);
 
   return (
     <div className="flex max-w-3xl flex-col gap-6">
