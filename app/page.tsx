@@ -4,6 +4,7 @@ import Compare from "@/components/landing/Compare";
 import Creators from "@/components/landing/Creators";
 import Earn from "@/components/landing/Earn";
 import Hero from "@/components/landing/Hero";
+import LandingMotion from "@/components/landing/LandingMotion";
 import LandingNav from "@/components/landing/LandingNav";
 import MarketplacePicks, { FULL_LAYOUT } from "@/components/landing/MarketplacePicks";
 import Pricing from "@/components/landing/Pricing";
@@ -40,7 +41,7 @@ export default async function Home() {
   return (
     <div className={`${display.variable} flex min-h-screen w-full flex-col bg-white text-[#10132B]`}>
       <LandingNav />
-      <main className="flex-1">
+      <LandingMotion>
         <Hero products={products.slice(0, 3)} />
         <Startups photo={products[0]?.image} />
         <ReachCalculator />
@@ -50,7 +51,7 @@ export default async function Home() {
         <MarketplacePicks products={products} categories={shopCategories} />
         <Earn />
         <Pricing />
-      </main>
+      </LandingMotion>
       <Footer />
     </div>
   );

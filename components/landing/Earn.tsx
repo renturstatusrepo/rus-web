@@ -34,7 +34,7 @@ export default function Earn() {
               <h3 className={`${DISPLAY} text-[30px] leading-9`}>{w.title}</h3>
               <p className="text-[17px] leading-[26px] text-[#5A6080]">{w.body}</p>
               <div className="mt-auto border-t border-[#DFE2EE] pt-4">
-                <div className="text-[44px] leading-[52px] font-bold tracking-[-0.03em]">{w.figure}</div>
+                <div data-motion="count" className="tabular-nums text-[44px] leading-[52px] font-bold tracking-[-0.03em]">{w.figure}</div>
                 <p className="leading-6 text-[#5A6080] lg:min-h-12">{w.note}</p>
               </div>
               <Link href={w.action.href} className="inline-flex min-h-11 w-fit items-center text-[17px] font-semibold text-[#A8176A] underline underline-offset-4">

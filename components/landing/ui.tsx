@@ -21,8 +21,11 @@ const tones = {
 };
 export type Tone = keyof typeof tones;
 
+/** Every big button's size, also used to keep room for one. */
+export const CTA_SHAPE = "inline-flex min-h-[52px] items-center justify-center rounded-xl border-2 px-6 text-center text-[17px] font-[650]";
+
 export function Cta({ href, tone = "ink", children }: { href: string; tone?: Tone; children: React.ReactNode }) {
-  const className = `inline-flex min-h-[52px] items-center justify-center rounded-xl border-2 px-6 text-center text-[17px] font-[650] ${tones[tone]}`;
+  const className = `${CTA_SHAPE} ${tones[tone]}`;
   return /^https?:/.test(href) ? (
     <a href={href} target="_blank" rel="noopener noreferrer" className={className}>
       {children}
@@ -71,7 +74,7 @@ export function StatusRing({
   const around = 2 * Math.PI * 47;
   const gap = posts > 1 ? 9 : 0;
   return (
-    <div className={`absolute ${className}`} style={{ width: size, height: size, ...style }}>
+    <div data-part className={`absolute ${className}`} style={{ width: size, height: size, ...style }}>
       <svg aria-hidden="true" viewBox="0 0 100 100" className="absolute inset-0 size-full">
         <circle
           cx="50"
