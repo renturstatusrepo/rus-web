@@ -1,4 +1,3 @@
-import { PLAY_STORE_URL } from "./links";
 import { Cta, Heading, Photo, SECTION, WRAP, YELLOW } from "./ui";
 
 const points = [
@@ -24,8 +23,8 @@ export default function Creators({ photos }: { photos: (string | null)[] }) {
             ))}
           </ul>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-            {/* Briefs and monthly plans live in the phone app; there is no web page for them yet */}
-            <Cta href={PLAY_STORE_URL}>Write a brief in the app</Cta>
+            {/* Through the log in page, which sends signed-in people straight on */}
+            <Cta href="/marketplace/login?next=/marketplace/sell/briefs/new">Write a brief</Cta>
             <span className="leading-6">Comes with a monthly plan.</span>
           </div>
         </div>
