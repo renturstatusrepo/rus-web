@@ -11,9 +11,19 @@ const WAYS = [
 ] as const;
 const CARD = "flex gap-3 rounded-[10px] border border-[#c9cee0] p-4 has-checked:border-dash-accent has-checked:bg-dash-tint has-disabled:opacity-60";
 
-export default function BriefForm({ brief, rates, termsFixed = false }: { brief: BriefInput; rates: number[]; termsFixed?: boolean }) {
+type Props = {
+  brief: BriefInput;
+  rates: number[];
+  /** Creators have sent adverts, so their share and how adverts are chosen can’t change */
+  termsFixed?: boolean;
+  /** RUS takes a reward for shared views, and lets rewards change at any time */
+  sharers: boolean;
+};
+
+export default function BriefForm({ brief, rates, termsFixed = false, sharers }: Props) {
   const [values, setValues] = useState(brief);
   const [reward, setReward] = useState(String(brief.reward));
+  const [sharedReward, setSharedReward] = useState(String(brief.sharedReward));
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
   const set = (part: Partial<BriefInput>) => setValues((v) => ({ ...v, ...part }));
@@ -29,7 +39,7 @@ export default function BriefForm({ brief, rates, termsFixed = false }: { brief:
         e.preventDefault();
         start(async () => {
           setError("");
-          const res = await saveBrief({ ...values, reward: perView });
+          const res = await saveBrief({ ...values, reward: perView, sharedReward: Number(sharedReward) || 0 });
           if (res && !res.ok) setError(res.error);
         });
       }}
@@ -48,7 +58,7 @@ export default function BriefForm({ brief, rates, termsFixed = false }: { brief:
           <textarea maxLength={1000} rows={2} value={values.avoid} onChange={(e) => set({ avoid: e.target.value })} className={`${FIELD} py-2.5`} />
         </label>
 
-        {termsFixed && <p className="rounded-[10px] bg-dash-tint px-4 py-3 text-[15px]">Creators have already sent adverts, so the reward, their share and how you choose can’t change. They are told when you change the rest.</p>}
+        {termsFixed && <p className="rounded-[10px] bg-dash-tint px-4 py-3 text-[15px]">Creators have already sent adverts, so {sharers ? "" : "the reward, "}their share and how you choose can’t change. They are told when you change the rest.</p>}
 
         <fieldset disabled={termsFixed}>
           <legend className="text-sm font-semibold">How adverts are chosen</legend>
@@ -76,9 +86,17 @@ export default function BriefForm({ brief, rates, termsFixed = false }: { brief:
 
         <label className="block text-sm font-semibold">
           Paid to each viewer (₦)
-          <input type="number" inputMode="numeric" required min={15} max={100000} step={1} disabled={termsFixed} value={reward} onChange={(e) => setReward(e.target.value)} className={`${FIELD} block sm:max-w-60 disabled:opacity-60`} />
+          <input type="number" inputMode="numeric" required min={15} max={100000} step={1} disabled={termsFixed && !sharers} value={reward} onChange={(e) => setReward(e.target.value)} className={`${FIELD} block sm:max-w-60 disabled:opacity-60`} />
           <span className="mt-1.5 block font-normal text-dash-muted">{perView >= 15 && perView < 25 ? "Creators can only send images at this reward. Videos need ₦25 or more." : "At least ₦15 for images and ₦25 for videos."}</span>
         </label>
+
+        {sharers && (
+          <label className="block text-sm font-semibold">
+            Paid for each shared view (₦) <span className="font-normal text-dash-muted">(optional)</span>
+            <input type="number" inputMode="numeric" min={0} max={100000} step={1} value={sharedReward} onChange={(e) => setSharedReward(e.target.value)} className={`${FIELD} block sm:max-w-60`} />
+            <span className="mt-1.5 block font-normal text-dash-muted">When someone signed in watches through a shared link, this goes to the person who shared it, and the viewer isn’t paid. 0 for none.</span>
+          </label>
+        )}
 
         <fieldset disabled={termsFixed}>
           <legend className="text-sm font-semibold">Creator’s share</legend>
