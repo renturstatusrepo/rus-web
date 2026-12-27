@@ -70,6 +70,7 @@ function Advert({ advert: a }: { advert: CreatorAdvert }) {
 const DONE: Record<string, string> = {
   opened: "Your brief is open. Creators can see it now.",
   saved: "Your brief is saved.",
+  short: "Your brief is saved, but your plan can’t cover the new reward right now, so some adverts aren’t being shown.",
   closed: "Your brief is closed, and its adverts have stopped.",
   ended: "Your plan has ended. Any money left on it is back in your wallet.",
 };
@@ -90,7 +91,7 @@ export default async function BriefsPage({ searchParams }: { searchParams: Promi
         </ButtonLink>
       </PageHead>
 
-      {done && DONE[done] && <Notice tone="good">{DONE[done]}</Notice>}
+      {done && DONE[done] && <Notice tone={done === "short" ? "bad" : "good"}>{DONE[done]}</Notice>}
 
       {plan && (
         <Panel className="flex flex-wrap items-center gap-x-10 gap-y-4">

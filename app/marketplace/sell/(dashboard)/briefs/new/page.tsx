@@ -5,14 +5,14 @@ import BriefForm from "@/components/dashboard/BriefForm";
 import StartPlan from "@/components/dashboard/StartPlan";
 import { PageHead, Panel, PanelHead } from "@/components/dashboard/ui";
 import { getAccount } from "@/lib/account";
-import { creatorsEnabled, getCreatorRates, getPlans } from "@/lib/creators";
+import { canPaySharers, creatorsEnabled, getCreatorRates, getPlans } from "@/lib/creators";
 import { formatPrice } from "@/lib/format";
 
 export const metadata: Metadata = { title: "New brief", robots: { index: false } };
 
 export default async function NewBriefPage() {
   if (!(await creatorsEnabled())) notFound();
-  const [plans, rates, account] = await Promise.all([getPlans(), getCreatorRates(), getAccount()]);
+  const [plans, rates, account, sharers] = await Promise.all([getPlans(), getCreatorRates(), getAccount(), canPaySharers()]);
   const plan = plans?.mine;
 
   if (plan?.paysForViews) {
@@ -20,8 +20,9 @@ export default async function NewBriefPage() {
       <>
         <PageHead title="New brief" sub={`Adverts are paid from your ${plan.name} plan, which has ${formatPrice(plan.balance)} left.`} />
         <BriefForm
-          brief={{ title: "", description: "", avoid: "", mode: "open", needsApproval: true, reward: 25, creatorRate: rates.includes(0.1) ? 0.1 : rates[0] }}
+          brief={{ title: "", description: "", avoid: "", mode: "open", needsApproval: true, reward: 25, sharedReward: 0, creatorRate: rates.includes(0.1) ? 0.1 : rates[0] }}
           rates={rates}
+          sharers={sharers}
         />
       </>
     );

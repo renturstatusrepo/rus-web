@@ -67,8 +67,10 @@ export type BriefDetails = {
   mode: "open" | "single";
   needsApproval: boolean;
   reward: number;
+  /** Paid to whoever shared an advert, for each view through their link */
+  sharedReward: number;
   creatorRate: number;
-  /** A creator has sent an advert, so the money and the way adverts are chosen can't change */
+  /** A creator has sent an advert, so their share and the way adverts are chosen can't change */
   termsFixed: boolean;
 };
 
@@ -81,6 +83,9 @@ const getConfig = cache(async (): Promise<Raw | null> => {
 
 /** Whether creator adverts are switched on. Off, the dashboard never mentions them. */
 export const creatorsEnabled = cache(async (): Promise<boolean> => (await getConfig())?.enabled === true);
+
+/** Whether RUS takes a reward for shared views, and lets rewards change once creators have sent adverts. */
+export const canPaySharers = cache(async (): Promise<boolean> => (await getConfig())?.sharedReward === true);
 
 /** The shares a business can offer: every 5% between the lowest and highest RUS allows, and those two. */
 export async function getCreatorRates(): Promise<number[]> {
@@ -155,6 +160,7 @@ export async function getMyBrief(id: string): Promise<BriefDetails | null> {
     mode: b.mode === "single" ? "single" : "open",
     needsApproval: b.needs_approval !== false,
     reward: Number(b.reward || 0),
+    sharedReward: Number(b.shared_reward || 0),
     creatorRate: Number(b.creator_rate || 0),
     termsFixed: b.termsFixed === true,
   };

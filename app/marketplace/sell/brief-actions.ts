@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { callApi, errorMessage, getAccount, getToken } from "@/lib/account";
+import { canPaySharers } from "@/lib/creators";
 import { getMyBusiness } from "@/lib/seller";
 
 const BRIEFS = "/marketplace/sell/briefs";
@@ -15,6 +16,8 @@ export type BriefInput = {
   mode: "open" | "single";
   needsApproval: boolean;
   reward: number;
+  /** Paid to whoever shared an advert, for each view through their link */
+  sharedReward: number;
   creatorRate: number;
 };
 export type ActionResult = { ok: true } | { ok: false; error: string };
@@ -39,8 +42,10 @@ export async function saveBrief(input: BriefInput): Promise<ActionResult> {
   if (!description) return fail("Say what you sell and what the advert should say.");
   const reward = Math.round(Number(input.reward));
   if (!(reward >= 15)) return fail("Pay each viewer ₦15 or more.");
+  const sharedReward = Math.round(Number(input.sharedReward) || 0);
+  if (sharedReward < 0) return fail("The reward for a shared view can’t be below ₦0.");
   const mode = input.mode === "single" ? "single" : "open";
-  const business = id ? null : await getMyBusiness();
+  const [business, sharers] = await Promise.all([id ? null : getMyBusiness(), canPaySharers()]);
 
   const res = await callApi(id ? `/creators/briefs/${encodeURIComponent(id)}/edit` : "/creators/briefs", {
     method: "POST",
@@ -52,6 +57,7 @@ export async function saveBrief(input: BriefInput): Promise<ActionResult> {
       mode,
       needsApproval: mode === "single" || input.needsApproval !== false,
       reward,
+      ...(sharers && { sharedReward }),
       creatorRate: Number(input.creatorRate),
       ...(business && { businessId: business.id }),
     },
@@ -60,7 +66,9 @@ export async function saveBrief(input: BriefInput): Promise<ActionResult> {
   // No answer is not a refusal: a second try could open the same brief twice
   if (!id && res.status >= 500) return fail("We didn’t hear back in time. Check your briefs before you try again.");
   if (!res.ok) return fail(errorMessage(res, "We couldn’t save your brief. Please try again."));
-  redirect(`${BRIEFS}?done=${id ? "saved" : "opened"}`);
+  // Saved, but the plan can’t pay the new reward, so the API says some adverts aren’t showing
+  const short = id && /cannot cover/.test(String(res.body?.message ?? ""));
+  redirect(`${BRIEFS}?done=${short ? "short" : id ? "saved" : "opened"}`);
 }
 
 export async function closeBrief(id: string): Promise<ActionResult> {
