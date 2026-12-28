@@ -110,6 +110,11 @@ export default async function BriefsPage({ searchParams }: { searchParams: Promi
           <div className="min-w-52 flex-1">
             <Meter percent={plan.monthly > 0 ? (plan.balance / plan.monthly) * 100 : 0} label={`${formatPrice(plan.balance)} left on your plan`} />
             <p className="mt-1.5 text-[13px] text-dash-muted">{formatPrice(plan.balance)} left to spend</p>
+            {plans?.hasSpending && (
+              <p className="mt-1.5">
+                <TextLink href="/campaigns/spending">See where your money went</TextLink>
+              </p>
+            )}
           </div>
           <EndPlan balance={plan.balance} />
         </Panel>
