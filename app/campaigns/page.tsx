@@ -3,9 +3,10 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import BudgetCalculator from "@/components/dashboard/BudgetCalculator";
 import type { IconName } from "@/components/dashboard/icons";
-import { ButtonLink, Chip, Empty, Meter, PageHead, Thumb } from "@/components/dashboard/ui";
+import { ButtonLink, Chip, Empty, Meter, PageHead, TextLink, Thumb } from "@/components/dashboard/ui";
 import { getMyCampaigns, spend, type CampaignSummary } from "@/lib/campaigns";
 import { campaignState } from "@/lib/dashboard";
+import { getPlans } from "@/lib/creators";
 import { formatPrice } from "@/lib/format";
 import { getQuestionLimits } from "@/lib/questions";
 import { getMyBusiness, registerBusinessPath } from "@/lib/seller";
@@ -75,7 +76,7 @@ function Row({ campaign: c }: { campaign: CampaignSummary }) {
 
 /** Everything the advertiser is running, with what each has spent and brought in. */
 export default async function MyCampaignsPage() {
-  const [campaigns, business, canAsk] = await Promise.all([getMyCampaigns(), getMyBusiness(), getQuestionLimits()]);
+  const [campaigns, business, canAsk, plans] = await Promise.all([getMyCampaigns(), getMyBusiness(), getQuestionLimits(), getPlans()]);
   // Advertising is for businesses. Someone who advertised before that rule can still see what they paid for
   if (!business && campaigns.length === 0) redirect(registerBusinessPath("/campaigns"));
 
@@ -99,6 +100,12 @@ export default async function MyCampaignsPage() {
           </ButtonLink>
         )}
       </PageHead>
+
+      {plans?.hasSpending && (
+        <p>
+          <TextLink href="/campaigns/spending">See where your monthly plan’s money went</TextLink>
+        </p>
+      )}
 
       {campaigns.length === 0 ? (
         <Empty

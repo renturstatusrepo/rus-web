@@ -167,15 +167,17 @@ export async function getMyBrief(id: string): Promise<BriefDetails | null> {
 }
 
 /** The business's running plan and the ones on offer. Null when they couldn't be read. */
-export const getPlans = cache(async (): Promise<{ enabled: boolean; mine: Plan | null; offers: PlanOffer[] } | null> => {
+export const getPlans = cache(async (): Promise<{ enabled: boolean; mine: Plan | null; offers: PlanOffer[]; hasSpending: boolean } | null> => {
   const token = await getToken();
   const res = token ? await callApi("/plans", { token }) : null;
   const d: Raw = res?.ok ? res.body?.data : null;
   if (!d) return null;
-  if (!d.enabled) return { enabled: false, mine: null, offers: [] };
+  if (!d.enabled) return { enabled: false, mine: null, offers: [], hasSpending: false };
   const p: Raw = d.mine;
   return {
     enabled: true,
+    // They have, or once had, a plan, so there is spending to show
+    hasSpending: d.hasSpending === true,
     mine: p
       ? {
           id: String(p.id),
@@ -197,3 +199,72 @@ export const getPlans = cache(async (): Promise<{ enabled: boolean; mine: Plan |
     })),
   };
 });
+
+export type SpendingSplit = { viewers: number; sharers: number; creators: number; answers: number; rus: number };
+
+export type PlanSpending = {
+  planName: string;
+  ended: boolean;
+  since: string;
+  putIn: number;
+  refunded: number;
+  left: number;
+  used: number;
+  /** Set aside for adverts still running, not yet paid to anyone */
+  waiting: number;
+  /** Set aside for ones that stopped before using it */
+  leftInStopped: number;
+  split: SpendingSplit;
+  campaigns: {
+    id: string;
+    title: string;
+    kind: "advert" | "campaign" | "questions";
+    creator: string | null;
+    live: boolean;
+    stopped: boolean;
+    count: number;
+    used: number;
+    held: number;
+    split: SpendingSplit;
+  }[];
+};
+
+const splitOf = (s: Raw): SpendingSplit => ({
+  viewers: Number(s?.viewers || 0),
+  sharers: Number(s?.sharers || 0),
+  creators: Number(s?.creators || 0),
+  answers: Number(s?.answers || 0),
+  rus: Number(s?.rus || 0),
+});
+
+/** Where the plan's money went. "none" for someone who never had a plan, null when it couldn't be read. */
+export async function getPlanSpending(): Promise<PlanSpending | "none" | null> {
+  const res = await callApi("/plans/spending", { token: await getToken() });
+  const d: Raw = res.ok ? res.body?.data : null;
+  if (!d) return null;
+  if (!d.plan) return "none";
+  return {
+    planName: d.plan.name,
+    ended: d.plan.status === "cancelled",
+    since: d.since,
+    putIn: Number(d.putIn || 0),
+    refunded: Number(d.refunded || 0),
+    left: Number(d.left || 0),
+    used: Number(d.used || 0),
+    waiting: Number(d.waiting || 0),
+    leftInStopped: Number(d.leftInStopped || 0),
+    split: splitOf(d.split),
+    campaigns: (Array.isArray(d.campaigns) ? d.campaigns : []).map((c: Raw) => ({
+      id: String(c.id),
+      title: c.title || "Untitled",
+      kind: c.kind === "questions" || c.kind === "advert" ? c.kind : "campaign",
+      creator: c.creator || null,
+      live: c.live === true,
+      stopped: c.stopped === true,
+      count: Number(c.count || 0),
+      used: Number(c.used || 0),
+      held: Number(c.held || 0),
+      split: splitOf(c.split),
+    })),
+  };
+}
