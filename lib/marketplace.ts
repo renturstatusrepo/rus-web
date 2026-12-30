@@ -3,6 +3,8 @@
 // balances and other private fields returned by the API never reach the browser.
 import "server-only";
 
+import { appUrl } from "@/lib/app-link";
+
 export { formatPrice } from "@/lib/format";
 
 const API_URL = process.env.API_URL || "https://api.renturstatus.com/api";
@@ -216,8 +218,7 @@ export async function getProduct(id: string): Promise<Product | null> {
     sellerId: p.user_id,
     seller: toSeller(p.users),
     available: p.status === "available",
-    // Opens the product straight in the RUS app; no hop through the link service
-    appLink: `russm://p/${encodeURIComponent(p.id)}`,
+    appLink: appUrl(`p/${encodeURIComponent(p.id)}`),
   };
 }
 

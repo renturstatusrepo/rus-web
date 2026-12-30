@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { callApi, errorMessage, getToken } from "@/lib/account";
+import { normalizeRefCode } from "@/lib/campaign";
 import { getDrop } from "@/lib/campaigns";
 
 export type WatchResult = { ok: true; earned: number } | { ok: false; error: string };
@@ -14,16 +15,18 @@ export type WatchResult = { ok: true; earned: number } | { ok: false; error: str
  * is claim a view it did not earn — which the API already limits to one per person per drop, at the
  * advertiser's own rate, out of a budget that has to cover it.
  */
-export async function recordWatch(campaignId: string): Promise<WatchResult> {
+export async function recordWatch(campaignId: string, via?: string | null): Promise<WatchResult> {
   if (!campaignId) return { ok: false, error: "That drop could not be found." };
 
   const token = await getToken();
   if (!token) return { ok: false, error: "Sign in to earn from this drop." };
 
+  // The sharer whose link brought them here, if any. The API checks the code belongs to this drop.
+  const refCode = normalizeRefCode(via);
   const res = await callApi("/activity/create", {
     method: "POST",
     token,
-    body: { campaignId, type: "view" },
+    body: { campaignId, type: "view", ...(refCode && { refCode }) },
   });
 
   if (!res.ok) return { ok: false, error: errorMessage(res, "We couldn’t record that watch. Please try again.") };

@@ -22,6 +22,8 @@ type Props = {
   liked: boolean;
   signedIn: boolean;
   paid: boolean;
+  /** The share code of whoever's link brought the viewer here */
+  via: string | null;
 };
 
 export default function WatchDrop({
@@ -35,6 +37,7 @@ export default function WatchDrop({
   liked,
   signedIn,
   paid,
+  via,
 }: Props) {
   const [watching, setWatching] = useState(false);
   const [left, setLeft] = useState(WATCH_SECONDS);
@@ -50,7 +53,7 @@ export default function WatchDrop({
   const claim = useCallback(async () => {
     if (claimed.current) return;
     claimed.current = true;
-    const result = await recordWatch(id);
+    const result = await recordWatch(id, via);
     if (result.ok) {
       setDone(true);
       setEarned(result.earned);
@@ -58,7 +61,7 @@ export default function WatchDrop({
       setError(result.error);
       claimed.current = false;
     }
-  }, [id]);
+  }, [id, via]);
 
   // Counted from the clock rather than by decrementing, so a backgrounded tab cannot stretch the
   // wait, and the claim fires from the tick rather than from the effect body
@@ -145,7 +148,7 @@ export default function WatchDrop({
         </div>
       ) : !signedIn ? (
         <Link
-          href={`/marketplace/login?next=${encodeURIComponent(`/drops/${id}`)}`}
+          href={`/marketplace/login?next=${encodeURIComponent(`/drops/${id}${via ? `?via=${via}` : ""}`)}`}
           className="rounded-xl bg-purple-700 px-6 py-4 text-center font-bold text-white hover:bg-purple-800"
         >
           {paid && reward > 0 ? `Sign in to earn ${formatPrice(reward)}` : "Sign in to watch"}

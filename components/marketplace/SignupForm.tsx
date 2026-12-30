@@ -11,7 +11,7 @@ const inputClass =
 const FormError = ({ message }: { message?: string }) =>
   message ? <p className="text-sm font-semibold text-red-600" role="alert">{message}</p> : null;
 
-export default function SignupForm({ next }: { next: string }) {
+export default function SignupForm({ next, invite }: { next: string; invite: string | null }) {
   const [emailState, emailAction] = useActionState<SignupState, FormData>(sendSignupCode, { step: "email" });
   const [codeState, codeAction] = useActionState<SignupState, FormData>(checkSignupCode, { step: "code" });
   const [profileState, profileAction] = useActionState<SignupState, FormData>(createAccount, { step: "profile" });
@@ -67,7 +67,9 @@ export default function SignupForm({ next }: { next: string }) {
       <input type="hidden" name="email" value={email} />
       <input type="hidden" name="code" value={codeState.code ?? ""} />
       <input type="hidden" name="next" value={next} />
+      {invite && <input type="hidden" name="invite" value={invite} />}
       <p className="rounded-xl bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">{email} is verified.</p>
+      {invite && <p className="text-sm text-slate-600">Invited by <strong className="text-slate-900">{invite}</strong></p>}
 
       <label className="block text-sm font-semibold text-slate-700">
         Full name

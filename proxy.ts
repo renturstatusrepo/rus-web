@@ -13,7 +13,9 @@ const API_URL = process.env.API_URL || "https://api.renturstatus.com/api";
  */
 export async function proxy(request: NextRequest) {
   const raw = request.nextUrl.searchParams.get("ref");
-  if (raw === null) return NextResponse.next();
+  // On a shared campaign ?ref= is the sharer's code, and on an invitation it is a username. Neither is an
+  // affiliate code: taking it off here would leave the sharer or the inviter uncredited.
+  if (raw === null || /^\/(c\/|referral\/?$)/.test(request.nextUrl.pathname)) return NextResponse.next();
 
   const clean = request.nextUrl.clone();
   clean.searchParams.delete("ref");

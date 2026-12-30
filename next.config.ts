@@ -22,16 +22,18 @@ const nextConfig: NextConfig = {
     // Next refuses to optimise images from private addresses unless told to; only ever for local development
     dangerouslyAllowLocalIP: assetsAreLocal,
   },
-  // Shared campaign links live on the link site, which shows the campaign and opens the app. Links
-  // posted while the API pointed them here (from 9 December 2026) would otherwise show "page not found".
-  // Redirects run before the affiliate proxy, so the ?ref= share code is carried over, not stripped.
+  // Every address a shared link has ever used leads to one page per thing. Redirects run before the
+  // affiliate proxy and keep the query, so ?ref= codes are carried over, not stripped.
   async redirects() {
     return [
-      {
-        source: "/c/:id",
-        destination: "https://link.renturstatus.com/c/:id",
-        permanent: false,
-      },
+      { source: "/campaign/:id", destination: "/c/:id", permanent: true },
+      { source: "/ads/:id", destination: "/c/:id", permanent: true },
+      { source: "/p/:id", destination: "/marketplace/product/:id", permanent: true },
+      { source: "/product/:id", destination: "/marketplace/product/:id", permanent: true },
+      { source: "/business/:username", destination: "/u/:username", permanent: true },
+      { source: "/event/:id", destination: "/e/:id", permanent: true },
+      { source: "/good/:id", destination: "/g/:id", permanent: true },
+      { source: "/coupon/:id", destination: "/cp/:id", permanent: true },
       // Addresses from before buying and selling shared one dashboard
       { source: "/marketplace/account", destination: "/dashboard", permanent: false },
       { source: "/marketplace/sell/creators", destination: "/marketplace/sell/briefs", permanent: false },

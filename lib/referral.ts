@@ -13,6 +13,12 @@ export function normalizeCode(code: unknown): string | null {
   return /^[A-Z0-9]{4,16}$/.test(value) ? value : null;
 }
 
+/** The username of whoever invited a new member, from an invitation link; null if it can't be one. */
+export function normalizeInvite(value: unknown): string | null {
+  const name = String(value ?? "").trim();
+  return /^[A-Za-z0-9_.-]{2,40}$/.test(name) ? name : null;
+}
+
 /** A marketplace link that credits this affiliate. */
 export function referralLink(siteUrl: string, path: string, code: string): string {
   const url = new URL(path, siteUrl);

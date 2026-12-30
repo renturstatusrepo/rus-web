@@ -1,13 +1,9 @@
 /**
  * The landing page for a shared campaign link.
  *
- * Sharers get a link carrying their referral code, and the campaign pays them when someone follows
- * it and views the campaign. None of that worked: the link pointed at a host that served nothing, so
- * the click was never recorded and the view never converted, and no sharer was ever paid.
- *
- * These calls are made from the server so they happen whether or not the visitor runs JavaScript,
- * and they never block the page: a campaign that cannot be shown is a worse outcome than a click
- * that goes uncounted.
+ * Sharers get a link carrying their code, and are credited when someone follows it. The visit is counted
+ * from the server, so it happens whether or not the visitor runs JavaScript; the open that can pay the
+ * sharer is reported by the visitor's browser (see ReportOpen).
  */
 
 const API_URL = process.env.API_URL || "https://api.renturstatus.com/api";
@@ -17,18 +13,18 @@ export type SharedCampaign = {
   id: string;
   title: string;
   description: string;
-  option: "link" | "image" | "video" | "store" | string;
-  /** Already an absolute URL: a picture, a video, or an outbound link, depending on `option`. */
-  content: string | null;
-  advertiser: string | null;
-  advertiserPhoto: string | null;
-  businessName: string | null;
-  category: string | null;
-  views: number;
-  likes: number;
+  image: string | null;
+  video: string | null;
+  by: { name: string; username: string | null; photo: string | null } | null;
+  /** What watching, or answering, pays; 0 when it pays nothing. */
+  reward: number;
+  /** Still open, with budget left to pay from. */
+  running: boolean;
+  /** Pays for answers rather than for watching. */
+  asksQuestions: boolean;
 };
 
-/** Referral codes as the API issues them: `generateReferenceId('REF')` truncated to 10. */
+/** Share codes as the API issues them: `generateReferenceId('REF')` cut to 10 characters. */
 export function normalizeRefCode(code: unknown): string | null {
   const value = String(code ?? "").trim();
   return /^[A-Za-z0-9_-]{4,32}$/.test(value) ? value : null;
@@ -39,61 +35,59 @@ function assetUrl(file: unknown, kind: "images" | "videos"): string | null {
   return file.startsWith("http") ? file : `${ASSET_URL}/${kind}/${file}`;
 }
 
-export async function getSharedCampaign(id: string): Promise<SharedCampaign | null> {
-  if (!id) return null;
+export async function getSharedCampaign(idOrSlug: string): Promise<SharedCampaign | null> {
+  if (!idOrSlug) return null;
   try {
-    const res = await fetch(`${API_URL}/campaign/${encodeURIComponent(id)}`, { next: { revalidate: 60 } });
-    if (!res.ok) return null;
-    const json = await res.json();
-    const c = json?.success ? json.data : null;
-    if (!c?.id) return null;
+    // Old links can carry the campaign's slug instead of its id
+    for (const path of ["campaign", "campaign/slug"]) {
+      const res = await fetch(`${API_URL}/${path}/${encodeURIComponent(idOrSlug)}`, { next: { revalidate: 60 } });
+      const json = res.ok ? await res.json() : null;
+      const c = json?.success ? json.data : null;
+      if (!c?.id || c.deleted) continue;
 
-    // A link campaign's content is the destination, not a file to serve from our asset host
-    const content =
-      c.option === "link"
-        ? typeof c.content === "string" && /^https?:\/\//i.test(c.content)
-          ? c.content
-          : null
-        : assetUrl(c.content, c.option === "video" ? "videos" : "images");
-
-    return {
-      id: c.id,
-      title: c.title ?? "A campaign on RUS",
-      description: c.description ?? "",
-      option: c.option ?? "image",
-      content,
-      advertiser: c.users?.name ?? c.users?.username ?? null,
-      advertiserPhoto: assetUrl(c.users?.photo, "images"),
-      businessName: c.businesses?.name ?? null,
-      category: typeof c.category === "string" ? c.category : null,
-      views: Number(c.views || 0),
-      likes: Number(c.likes || 0),
-    };
+      const name = c.businesses?.name || c.users?.name || c.users?.username;
+      const budget = Number(c.rewardBudget || 0);
+      const spent = budget > 0 && Number(c.current || 0) >= budget;
+      return {
+        id: c.id,
+        title: c.title || "A campaign on RUS",
+        description: c.description ?? "",
+        // A link campaign's content is an address, not a picture
+        image: assetUrl(c.thumbnail, "images") ?? (c.option === "image" ? assetUrl(c.content, "images") : null),
+        video: c.option === "video" ? assetUrl(c.content, "videos") : null,
+        by: name
+          ? { name, username: c.users?.username ?? null, photo: assetUrl(c.businesses?.logo || c.users?.photo, "images") }
+          : null,
+        reward: c.type === "free" ? 0 : Number(c.reward || 0),
+        running: c.status === "ongoing" && c.statusIndicator !== "inactive" && !spent,
+        asksQuestions: c.goal === "feedback",
+      };
+    }
+    return null;
   } catch (error) {
-    console.error(`Shared campaign fetch failed: ${id}`, error);
+    console.error(`Shared campaign fetch failed: ${idOrSlug}`, error);
     return null;
   }
 }
 
-/**
- * Counts a click on a sharer's link, then the view that earns them their reward.
- *
- * Both are fire-and-forget: a sharer losing one click is not a reason to fail the page the visitor
- * actually came for. The API decides whether a view pays — it holds the campaign's budget and the
- * shared-view rate — so this only reports that it happened.
- */
-export async function trackReferral(refCode: string): Promise<void> {
-  const code = normalizeRefCode(refCode);
-  if (!code) return;
+/** Where the visitor's browser reports that a share link was opened. */
+export const openReportUrl = (code: string) => `${API_URL}/campaign/referral/${encodeURIComponent(code)}/open`;
 
+/**
+ * Counts a visit on the campaign and, when it came through someone's link, on that link.
+ * A visit that goes uncounted is not a reason to fail the page the visitor came for.
+ */
+export async function trackVisit(campaignId: string, code: string | null): Promise<void> {
   const hit = (path: string, body?: unknown) =>
-    fetch(`${API_URL}/campaign/referral/${encodeURIComponent(code)}/${path}`, {
+    fetch(`${API_URL}/campaign/${path}`, {
       method: "POST",
       cache: "no-store",
+      signal: AbortSignal.timeout(5000),
       ...(body ? { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {}),
-    }).catch((error) => {
-      console.error(`Referral ${path} failed: ${code}`, error);
-    });
+    }).catch((error) => console.error(`Counting a visit failed: ${path}`, error));
 
-  await Promise.allSettled([hit("click"), hit("conversion", { type: "view" })]);
+  await Promise.all([
+    hit("track-click", { id: campaignId, ...(code && { refCode: code }) }),
+    ...(code ? [hit(`referral/${encodeURIComponent(code)}/click`)] : []),
+  ]);
 }

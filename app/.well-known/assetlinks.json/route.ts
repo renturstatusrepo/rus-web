@@ -1,5 +1,5 @@
 // Android App Links. Android fetches this from https://www.renturstatus.com/.well-known/assetlinks.json to confirm
-// the RUS app may open this site's links. Which links it opens is set by the app itself: only product pages.
+// the RUS app may open this site's links. Which links it opens is set by the app itself: products and shared links.
 //
 // The fingerprint must match the certificate the installed app is signed with. Store installs are signed by
 // Google Play with the app signing key, so its SHA-256 (Play Console → Test and release → App integrity →

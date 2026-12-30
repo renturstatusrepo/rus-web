@@ -4,13 +4,14 @@ import { redirect } from "next/navigation";
 import SignupForm from "@/components/marketplace/SignupForm";
 import { getAccount } from "@/lib/account";
 import { safeNext } from "@/lib/format";
+import { normalizeInvite } from "@/lib/referral";
 
 export const metadata: Metadata = { title: "Create an account", robots: { index: false } };
 
-type SearchParams = Promise<{ next?: string }>;
+type SearchParams = Promise<{ next?: string; invite?: string | string[] }>;
 
 export default async function SignupPage({ searchParams }: { searchParams: SearchParams }) {
-  const { next: requested } = await searchParams;
+  const { next: requested, invite } = await searchParams;
   const next = safeNext(requested);
   // The account, not just a cookie: an expired session has to be able to sign in again
   if (await getAccount()) redirect(next);
@@ -21,7 +22,7 @@ export default async function SignupPage({ searchParams }: { searchParams: Searc
         <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">Create your RUS account</h1>
         <p className="mt-2 text-sm text-slate-600">Shop the marketplace, or register your business to sell and advertise. The same account works in the RUS app.</p>
         <div className="mt-8">
-          <SignupForm next={next} />
+          <SignupForm next={next} invite={normalizeInvite(invite)} />
         </div>
       </div>
       <p className="mt-6 text-center text-sm text-slate-600">

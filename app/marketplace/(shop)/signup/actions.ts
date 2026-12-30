@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { callApi, errorMessage, startSession } from "@/lib/account";
 import { NIGERIAN_STATES, safeNext } from "@/lib/format";
+import { normalizeInvite } from "@/lib/referral";
 
 // Sign-up mirrors the app: prove the email with an emailed code, then choose a profile and password.
 // The code is checked again by the API when the account is created, so skipping a step gains nothing.
@@ -42,6 +43,7 @@ export async function createAccount(prev: SignupState, formData: FormData): Prom
   const username = text(formData.get("username")).toLowerCase();
   const state = text(formData.get("state"));
   const phone = text(formData.get("phone"));
+  const referrer = normalizeInvite(formData.get("invite"));
   const password = typeof formData.get("password") === "string" ? (formData.get("password") as string) : "";
   const confirm = typeof formData.get("confirm") === "string" ? (formData.get("confirm") as string) : "";
   const back = (error: string): SignupState => ({ step: "profile", email, code, error });
@@ -59,7 +61,7 @@ export async function createAccount(prev: SignupState, formData: FormData): Prom
 
   const res = await callApi("/user/create", {
     method: "POST",
-    body: { email, password, name, username, location: state, country: "Nigeria", ...(phone && { phone }), otp: code },
+    body: { email, password, name, username, location: state, country: "Nigeria", ...(phone && { phone }), ...(referrer && { referrer }), otp: code },
   });
   if (!res.ok) return back(errorMessage(res, "We couldn’t create your account. Please try again."));
 

@@ -5,10 +5,12 @@ import { notFound } from "next/navigation";
 import WatchDrop from "@/components/campaigns/WatchDrop";
 import { getAccount } from "@/lib/account";
 import { formatPrice } from "@/lib/format";
+import { normalizeRefCode } from "@/lib/campaign";
 import { getDrop } from "@/lib/campaigns";
 import { humanizeCategory } from "@/lib/marketplace";
 
 type Params = Promise<{ id: string }>;
+type SearchParams = Promise<{ via?: string | string[] }>;
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { id } = await params;
@@ -20,8 +22,8 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   };
 }
 
-export default async function DropPage({ params }: { params: Params }) {
-  const { id } = await params;
+export default async function DropPage({ params, searchParams }: { params: Params; searchParams: SearchParams }) {
+  const [{ id }, { via }] = await Promise.all([params, searchParams]);
   const [drop, account] = await Promise.all([getDrop(id), getAccount()]);
   if (!drop) notFound();
 
@@ -71,6 +73,7 @@ export default async function DropPage({ params }: { params: Params }) {
           liked={drop.liked}
           signedIn={!!account}
           paid={paid}
+          via={normalizeRefCode(via)}
         />
 
         <p className="text-xs text-slate-500">
