@@ -81,7 +81,7 @@ export default async function SpendingPage() {
           <ul className="mt-4 flex flex-col gap-5">
             <Line label="Used" amount={s.used} of={s.putIn} />
             {s.waiting > 0 && <Line label="Waiting in your adverts" amount={s.waiting} of={s.putIn} note="Set aside for adverts that can still run. Nobody has been paid it yet." />}
-            {s.leftInStopped > 0 && <Line label="Left in stopped adverts" amount={s.leftInStopped} of={s.putIn} note="Set aside for adverts that stopped before using it." />}
+            {s.leftInStopped > 0 && <Line label="Left in stopped adverts" amount={s.leftInStopped} of={s.putIn} note="Set aside for adverts that stopped before using it. It goes back to you automatically." />}
             {s.refunded > 0 && <Line label="Returned to your wallet" amount={s.refunded} of={s.putIn} />}
             {!s.ended && <Line label="Left on your plan" amount={s.left} of={s.putIn} />}
           </ul>

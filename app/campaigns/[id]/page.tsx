@@ -35,6 +35,7 @@ export default async function CampaignPage({ params, searchParams }: { params: P
 
   const money = spend(campaign);
   const running = campaign.status === "ongoing";
+  const paused = campaign.status === "draft" || campaign.status === "inactive";
   const state = campaignState(campaign);
 
   return (
@@ -114,7 +115,9 @@ export default async function CampaignPage({ params, searchParams }: { params: P
           </div>
 
           <p className="mt-4 text-xs text-purple-900/70">
-            {money.remaining <= 0
+            {campaign.planId && !running && !paused
+              ? "This campaign has stopped. Money it didn’t use goes back to your monthly plan, or to your wallet if the plan has ended."
+              : money.remaining <= 0
               ? "This campaign has paid out everything it had, so it has stopped being shown."
               : `Rewards are paid from ${formatPrice(money.cap)} of the ${formatPrice(campaign.budget)} budget; the rest covers the platform. ${formatPrice(campaign.reward)} a view${campaign.sharedReward > 0 ? `, ${formatPrice(campaign.sharedReward)} a shared view` : ""}.`}
           </p>

@@ -162,7 +162,8 @@ export function spend(campaign: CampaignSummary) {
     spent,
     remaining: Math.max(0, cap - spent),
     percent: cap > 0 ? Math.min(100, (spent / cap) * 100) : 0,
-    metered: cap > 0,
+    // One on a monthly plan that used nothing has given all its money back, but it was never a free campaign
+    metered: cap > 0 || campaign.planId !== null,
   };
 }
 
