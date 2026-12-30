@@ -29,7 +29,7 @@ export function CloseBrief({ id, live }: { id: string; live: number }) {
   return (
     <ActionButton
       run={() => closeBrief(id)}
-      ask={`Close this brief? Creators can’t send any more adverts${live > 0 ? ", and the ones running now will stop" : ""}. You can’t open it again.`}
+      ask={`Close this brief? Creators can’t send any more adverts${live > 0 ? ", the ones running now will stop, and money they haven’t used goes back to your plan" : ""}. You can’t open it again.`}
       label="Close brief"
       busy="Closing…"
       className={BTN.danger}
