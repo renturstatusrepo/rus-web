@@ -62,7 +62,11 @@ export function campaignState(c: CampaignSummary): CampaignState {
   if (c.review === "pending") return { label: "Being checked", tone: "amber", live: false, low: false };
   if (c.review === "rejected") return { label: "Not approved", tone: "red", live: false, low: false };
   if (c.status === "draft") return { label: "Draft", tone: "grey", live: false, low: false };
-  if (c.status === "inactive") return { label: "Stopped", tone: "grey", live: false, low: false };
+  // The API also marks a campaign inactive when its money runs out
+  if (c.status === "inactive" && !(c.rewardBudget > 0 && left < c.reward)) {
+    return { label: c.pausedByAdmin ? "Paused by RUS" : "Paused", tone: "amber", live: false, low: false };
+  }
+  if (c.status === "inactive") return { label: "Finished", tone: "grey", live: false, low: false };
   if (c.status === "completed") return { label: "Finished", tone: "grey", live: false, low: false };
   if (c.status === "awaiting-icon") return { label: "Waiting for the icon", tone: "amber", live: false, low: false };
   if (c.status === "declined") return { label: "Declined", tone: "red", live: false, low: false };

@@ -49,6 +49,8 @@ export type CampaignSummary = {
   review: "pending" | "approved" | "rejected" | null;
   /** The monthly plan that funds it, when the wallet doesn't. */
   planId: string | null;
+  /** RUS paused it, so only RUS can start it again. */
+  pausedByAdmin: boolean;
 };
 
 function mediaUrl(file: unknown, option: string): string | null {
@@ -91,6 +93,7 @@ function toSummary(c: Raw): CampaignSummary {
         : null,
     review: c.review ?? null,
     planId: c.plan_id ?? null,
+    pausedByAdmin: !!c.paused_by_admin,
   };
 }
 

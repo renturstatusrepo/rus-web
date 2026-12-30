@@ -4,12 +4,13 @@ import { campaignState } from "@/lib/dashboard";
 import { formatPrice } from "@/lib/format";
 import { getAnswers } from "@/lib/questions";
 import ReportAnswer from "./ReportAnswer";
-import StopCampaign from "./StopCampaign";
+import PauseCampaign from "./PauseCampaign";
 
 function status(c: CampaignSummary): string {
   if (c.review === "pending") return "RUS is checking your questions. People can answer them once they are approved.";
   if (c.review === "rejected") return `RUS didn’t approve these questions. Your money is back in your ${c.planId ? "plan" : "wallet"}.`;
-  if (c.status !== "ongoing") return "People can no longer answer.";
+  if (campaignState(c).label.startsWith("Paused")) return "This is paused, so people can’t answer now.";
+  if (c.status !== "ongoing" && c.status !== "inactive") return "People can no longer answer.";
   return campaignState(c).live ? "People can answer now, on this website and in the RUS app." : "The budget is spent, so people can no longer answer.";
 }
 
@@ -79,12 +80,7 @@ export default async function AnswersView({ campaign: c, started }: { campaign: 
         </Panel>
       ))}
 
-      {c.status === "ongoing" && c.review !== "pending" && (
-        <div className="space-y-2">
-          <StopCampaign id={c.id} />
-          <p className="text-sm text-dash-muted">Stopping doesn’t return what is left of its budget.</p>
-        </div>
-      )}
+      <PauseCampaign campaign={c} />
     </div>
   );
 }

@@ -3,7 +3,7 @@ import Image from "next/image";
 import { notFound, redirect } from "next/navigation";
 import { ButtonLink, Chip, PageHead } from "@/components/dashboard/ui";
 import AnswersView from "@/components/campaigns/AnswersView";
-import StopCampaign from "@/components/campaigns/StopCampaign";
+import PauseCampaign from "@/components/campaigns/PauseCampaign";
 import { getAccount } from "@/lib/account";
 import { formatPrice } from "@/lib/format";
 import { getMyCampaign, spend } from "@/lib/campaigns";
@@ -34,7 +34,6 @@ export default async function CampaignPage({ params, searchParams }: { params: P
   if (campaign.questions) return <AnswersView campaign={campaign} started={started === "1"} />;
 
   const money = spend(campaign);
-  const running = campaign.status === "ongoing";
   const state = campaignState(campaign);
 
   return (
@@ -132,11 +131,7 @@ export default async function CampaignPage({ params, searchParams }: { params: P
         <Stat label="Likes" value={campaign.likes.toLocaleString("en-NG")} />
       </section>
 
-      {running && (
-        <div>
-          <StopCampaign id={campaign.id} />
-        </div>
-      )}
+      <PauseCampaign campaign={campaign} />
     </div>
   );
 }
