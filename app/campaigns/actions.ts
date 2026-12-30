@@ -203,15 +203,14 @@ export async function updateCampaign(_prev: CampaignFormState, formData: FormDat
   redirect(`/campaigns/${encodeURIComponent(id)}`);
 }
 
-// ── Stop ──────────────────────────────────────────────────────────────────────
+// ── Pause and resume ──────────────────────────────────────────────────────────
 
-/**
- * Takes a campaign out of circulation. There is no "paused" state, and the database refuses "inactive", so it
- * is cancelled: the record and its spend stay, it simply stops being served.
- */
-export async function stopCampaign(_prev: CampaignFormState, formData: FormData): Promise<CampaignFormState> {
+/** "inactive" is what the API calls paused. The API decides whether a campaign may be resumed. */
+export async function setCampaignPaused(_prev: CampaignFormState, formData: FormData): Promise<CampaignFormState> {
   const id = text(formData.get("id"));
   if (!id) return { error: "That campaign could not be found." };
+
+  const paused = text(formData.get("paused")) === "1";
 
   const { token, account } = await requireSession("/campaigns");
   const existing = await getMyCampaign(id, account.id);
@@ -220,10 +219,10 @@ export async function stopCampaign(_prev: CampaignFormState, formData: FormData)
   const res = await callApi("/campaign/update", {
     method: "POST",
     token,
-    body: { id, status: "cancelled" },
+    body: { id, status: paused ? "inactive" : "ongoing" },
   });
 
-  if (!res.ok) return { error: errorMessage(res, "We couldn’t stop that campaign. Please try again.") };
+  if (!res.ok) return { error: errorMessage(res, `We couldn’t ${paused ? "pause" : "resume"} that campaign. Please try again.`) };
 
   revalidatePath("/campaigns");
   revalidatePath(`/campaigns/${id}`);
